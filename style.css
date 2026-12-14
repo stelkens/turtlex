@@ -407,7 +407,11 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 .map-row.locked .dot  { --base: #e03a3a; }
 .map-row.has-new .dot { --base: #3fbf3f; animation: dot-pulse 1.6s ease-in-out infinite; }
 .map-row.done .dot    { --base: #5b3f9e; }
-.map-row.has-new:hover .dot, .map-row.done:hover .dot { filter: brightness(1.12); }
+/* a blue circle: a grammar text to read (lighter when it was read) */
+.map-row.grammar .dot { --base: #3d8ee8; font-size: 22px; }
+.map-row.grammar.read .dot { --base: #8dbbee; }
+.map-row.grammar { cursor: pointer; }
+.map-row.has-new:hover .dot, .map-row.done:hover .dot, .map-row.grammar:hover .dot { filter: brightness(1.12); }
 @keyframes dot-pulse { 50% { transform: scale(1.1); } }
 .map-name { margin-left: 18px; font-weight: 700; color: #2b2140; line-height: 1.25; }
 .map-name span { display: block; font-weight: 400; font-size: .8rem; color: #6b5a8c; }
@@ -691,6 +695,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 }
 .mini-dot { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 50%; background: #5b3f9e; pointer-events: none; }
 .mini-dot.locked { background: #e03a3a; }
+.mini-dot.grammar { background: #3d8ee8; }
 .mini-dot.has-new { background: #3fbf3f; }
 .mini-dot.silver { background: #cfd5dd; }
 .mini-dot.gold { background: #f2c230; }
@@ -760,3 +765,20 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
   .tour-foot { flex-wrap: wrap; }
 }
 #tour-back::before { content: "\2190"; margin-right: 6px; }
+
+/* tabs of the settings window */
+.tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+.tabs button { border-radius: 8px 8px 0 0; padding: 6px 14px; background: #f2e9dc; border: 1px solid #c9b99f; color: #5a4a30; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: #fff; font-weight: 700; color: #222; border-bottom-color: #fff; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; }
+.check-row input { margin-top: 4px; }
+
+/* ---- grammar reading window ---- */
+#grammar-dialog { width: min(560px, 92vw); }
+#grammar-dialog h3 { margin: 0 0 4px; color: #1d4f91; }
+.grammar-page { margin: 0 0 8px; font-size: .85rem; color: #6b6048; }
+#grammar-text { max-height: 58vh; overflow-y: auto; }
+#grammar-text p { margin: 0 0 12px; font-size: 1.05rem; line-height: 1.6; }
+#grammar-text em { color: #1d4f91; }
+@media (max-width: 600px) { #grammar-dialog { width: 94vw; } #grammar-text { max-height: 52vh; } }
+#grammar-text, #grammar-title { text-align: left; }

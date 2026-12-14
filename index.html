@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- small icon in the browser tab: a green letter tile -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%233a3a3c'/%3E%3Crect x='8' y='8' width='48' height='48' rx='8' fill='%2386e08a'/%3E%3Ctext x='32' y='47' font-size='38' font-weight='800' text-anchor='middle' font-family='Arial' fill='black'%3ET%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 
 <body>
@@ -73,6 +73,20 @@
     <form method="dialog">
       <button autofocus>Next word</button>
     </form>
+  </dialog>
+
+  <!-- reading window of a blue grammar circle (see script.js, "grammar") -->
+  <dialog id="grammar-dialog">
+    <h3 id="grammar-title"></h3>
+    <p id="grammar-page" class="grammar-page" hidden></p>
+    <div id="grammar-text"></div>
+    <div class="actions">
+      <button id="grammar-close">Close</button>
+      <div class="actions-right">
+        <button id="grammar-back" hidden>Back</button>
+        <button id="grammar-next">Next</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- peek window: shows an event like a path opening or a circle getting silver (see showNextPeek in script.js) -->
@@ -146,6 +160,9 @@
           <option value="box-desc">Box 8-0</option>
         </select>
       </label>
+      <label>Subject
+        <select id="list-subject"><option value="">All subjects</option></select>
+      </label>
       <input id="list-search" type="search" placeholder="Search...">
     </div>
 
@@ -190,18 +207,32 @@
   <!-- settings: language and writing direction of the hints and of the answers -->
   <dialog id="settings-dialog">
     <h3>Settings</h3>
-    <p>Choose the languages of your word list. This sets the writing direction, for example right to left for Arabic. Your words are not changed.</p>
-    <div class="settings-grid">
-      <label for="set-hint-lang">Hint language</label>
-      <select id="set-hint-lang"></select>
-      <label for="set-hint-dir">Hint direction</label>
-      <select id="set-hint-dir"></select>
-      <label for="set-target-lang">Answer language</label>
-      <select id="set-target-lang"></select>
-      <label for="set-target-dir">Answer direction</label>
-      <select id="set-target-dir"></select>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="set-tab-lang" aria-selected="true">Language</button>
+      <button type="button" role="tab" id="set-tab-backup" aria-selected="false">Import / Export</button>
     </div>
-    <p id="set-kb-note" class="settings-note"></p>
+    <div id="set-panel-lang" role="tabpanel">
+      <p>Choose the languages of your word list. This sets the writing direction, for example right to left for Arabic. Your words are not changed.</p>
+      <div class="settings-grid">
+        <label for="set-hint-lang">Hint language</label>
+        <select id="set-hint-lang"></select>
+        <label for="set-hint-dir">Hint direction</label>
+        <select id="set-hint-dir"></select>
+        <label for="set-target-lang">Answer language</label>
+        <select id="set-target-lang"></select>
+        <label for="set-target-dir">Answer direction</label>
+        <select id="set-target-dir"></select>
+      </div>
+      <p id="set-kb-note" class="settings-note"></p>
+    </div>
+    <div id="set-panel-backup" role="tabpanel" hidden>
+      <p>Everything is saved only in this browser. Use the Import / Export button at the top right to make a backup file or to restore one.</p>
+      <label class="check-row">
+        <input type="checkbox" id="set-auto-backup">
+        <span>Save a backup file before my words are replaced (for example by an import)</span>
+      </label>
+      <p class="settings-note">The file name starts with your languages, for example de_en_turtlex_export_2026-12-14.json, so you can tell your lists apart.</p>
+    </div>
     <div class="actions">
       <button id="settings-cancel">Cancel</button>
       <div class="actions-right">
@@ -216,6 +247,10 @@
     <textarea id="backup-text" rows="4"></textarea>
     <p id="backup-msg"></p>
     <input type="file" id="backup-file" accept=".json,application/json">
+    <label class="check-row" id="backup-first-row">
+      <input type="checkbox" id="backup-first">
+      <span>Before importing, save a backup file of my current words (untick it if you already have one)</span>
+    </label>
     <div class="actions">
       <button id="backup-close">Close</button>
       <div class="actions-right">
@@ -245,7 +280,7 @@
   <!-- legal links (Datenschutz, Impressum): taken out until the two pages are checked. Put back: <p id="legal"><a href="datenschutz.html">Datenschutz</a> &middot; <a href="impressum.html">Impressum</a></p> -->
 
   <!-- the number after ?v= makes the browser load a new version: raise it with every update of these files -->
-  <script src="script.js?v=2"></script>
+  <script src="script.js?v=4"></script>
   <!-- visitor statistics (GoatCounter): only a counting pixel, no script, no cookies. Visitors can switch it off on the privacy page (key wocable-no-stats). -->
   <script>
     try {

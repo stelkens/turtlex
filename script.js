@@ -145,7 +145,8 @@ const LANGUAGES = {
 };
 
 // settings: language of the hints and of the answers, and the direction ("auto" = the usual one of the language)
-const DEFAULT_SETTINGS = { hintLang: "de", targetLang: "en", hintDir: "auto", targetDir: "auto" };
+// autoBackup: save a backup file first when an action replaces your words (for example Import)
+const DEFAULT_SETTINGS = { hintLang: "de", targetLang: "en", hintDir: "auto", targetDir: "auto", autoBackup: true };
 let settings = loadSettings();
 
 // Keeps only valid values; everything else falls back to the default.
@@ -156,6 +157,7 @@ function sanitizeSettings(raw) {
       if (LANGUAGES[raw[side + "Lang"]]) out[side + "Lang"] = raw[side + "Lang"];
       if (["auto", "ltr", "rtl"].includes(raw[side + "Dir"])) out[side + "Dir"] = raw[side + "Dir"];
     }
+    if (typeof raw.autoBackup === "boolean") out.autoBackup = raw.autoBackup;
   }
   return out;
 }
@@ -699,6 +701,43 @@ function loadWords() {
   }
 }
 
+// ----- grammar blocks -----
+// A grammar block is a blue circle on the map with a text to read (no words). It sits after a subject or after another block:
+// after = lower-case subject name, or "g:" + id of another block, or "" (at the start). A block without a place goes to the end.
+// Item: {id, name, text: [paragraph, ...], after, course}. A word in *stars* is shown in italic (the language you learn).
+const GRAMMAR_KEY = "wocable-grammar";
+let grammar = loadGrammar();
+function cleanGrammar(raw) {
+  if (!raw || typeof raw !== "object" || typeof raw.name !== "string" || !raw.name.trim()) return null;
+  const text = Array.isArray(raw.text) ? raw.text.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim()) : [];
+  if (text.length === 0) return null;
+  return {
+    id: typeof raw.id === "string" && raw.id ? raw.id : newId(),
+    name: raw.name.replace(/\s+/g, " ").trim(),
+    text,
+    after: typeof raw.after === "string" ? raw.after : "",
+    course: typeof raw.course === "string" ? raw.course : ""
+  };
+}
+function cleanGrammarList(list) {
+  const ids = new Set();
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const g = cleanGrammar(raw);
+    if (!g) continue;
+    if (ids.has(g.id)) g.id = newId();
+    ids.add(g.id);
+    out.push(g);
+  }
+  return out;
+}
+function loadGrammar() {
+  try { return cleanGrammarList(JSON.parse(localStorage.getItem(GRAMMAR_KEY))); } catch (err) { return []; }
+}
+function saveGrammar() {
+  localStorage.setItem(GRAMMAR_KEY, JSON.stringify(grammar));
+}
+
 // ----- topics -----
 // Every word belongs to one topic (a group like "Body1"). The map will later use topics as waypoints.
 // A topic is just a name stored on the words. Names are compared without upper/lower case.
@@ -1004,7 +1043,8 @@ function visibleWords() {
   const q = norm(document.querySelector("#list-search").value.trim()).toLocaleLowerCase();
   const sort = document.querySelector("#list-sort").value;
   const has = (text) => norm(text).toLocaleLowerCase().includes(q);
-  const list = words.filter((w) => !q || has(w.hint) || has(w.target) || has(w.topic));
+  const subject = document.querySelector("#list-subject").value;   // "" = all subjects
+  const list = words.filter((w) => (!subject || w.topic.toLowerCase() === subject.toLowerCase()) && (!q || has(w.hint) || has(w.target) || has(w.topic)));
 
   // alphabetical comparison that ignores upper/lower case and accents, using the rules of the language
   const alpha = (a, b, side) => {
@@ -1034,9 +1074,29 @@ function addCell(tr, content, tag, side) {
   tr.appendChild(cell);
 }
 
+// The drop-down "Subject": all subjects, then every subject. The choice stays if the subject still exists.
+function fillSubjectFilter() {
+  const select = document.querySelector("#list-subject");
+  const before = select.value;
+  const names = topicNames();
+  select.innerHTML = "";
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = "All subjects";
+  select.appendChild(all);
+  for (const n of names) {
+    const o = document.createElement("option");
+    o.value = n;
+    o.textContent = n;
+    select.appendChild(o);
+  }
+  select.value = names.includes(before) ? before : "";
+}
+
 // Rebuilds the whole table for the current mode.
 // Called when the dialog opens, when the mode changes and when sorting/searching changes.
 function renderList() {
+  fillSubjectFilter();
   shownWords = visibleWords();
   updateTopicList();   // suggestions for the topic fields of the edit mode
   rowChecks = [];
@@ -1177,6 +1237,7 @@ function setMode(mode) {
   // otherwise rows would jump around while typing.
   document.querySelector("#list-search").disabled = mode !== "view";
   document.querySelector("#list-sort").disabled = mode === "edit";
+  document.querySelector("#list-subject").disabled = mode === "edit";
 
   renderList();
   listKeyboard.refresh();
@@ -1392,6 +1453,7 @@ document.querySelector("#open-list").addEventListener("click", (e) => {
   e.preventDefault();
   listChanged = false;
   document.querySelector("#list-search").value = "";
+  document.querySelector("#list-subject").value = "";
   setMode("view");
   listMessage(topicWarning());   // e.g. a topic that has fewer than 5 words
   listDialog.showModal();
@@ -1407,6 +1469,7 @@ document.querySelector("#list-close").addEventListener("click", () => listDialog
 
 // Changing the sort option or typing in the search field rebuilds the table
 document.querySelector("#list-sort").addEventListener("change", renderList);
+document.querySelector("#list-subject").addEventListener("change", renderList);
 document.querySelector("#list-search").addEventListener("input", renderList);
 
 // Runs whenever the list dialog closes (button or Escape key).
@@ -1511,8 +1574,9 @@ function pickSessionWords(topic) {
   const targets = new Set();
   for (const w of words) {
     if (w.rev || w.topic !== topic || boxFrom(w) !== 0) continue;
-    const h = fold(w.hint, "hint");
-    const t = fold(w.target);
+    // upper/lower case counts as different (sie and Sie look different), only apostrophe variants are equal
+    const h = cmpForm(w.hint);
+    const t = cmpForm(w.target);
     if (hints.has(h) || targets.has(t)) continue;   // the same hint or answer twice would make "connect" unclear: later
     hints.add(h);
     targets.add(t);
@@ -2067,6 +2131,7 @@ function buildBackup() {
     settings,
     words,
     progress,
+    grammar,
     map: mapState
   }, null, 1);
 }
@@ -2137,11 +2202,12 @@ function parseBackup(text) {
   const m = data.map && typeof data.map === "object" ? data.map : {};
   const mapData = {
     unlocked: Array.isArray(m.unlocked) ? m.unlocked.filter((x) => typeof x === "string") : [],
-    at: typeof m.at === "string" ? m.at : null
+    at: typeof m.at === "string" ? m.at : null,
+    read: Array.isArray(m.read) ? m.read.filter((x) => typeof x === "string") : []
   };
   // language settings are optional too (older backups have none: they stay as they are)
   const settingsData = data.settings && typeof data.settings === "object" ? sanitizeSettings(data.settings) : null;
-  return { words: list, progress: prog, map: mapData, settings: settingsData };
+  return { words: list, progress: prog, map: mapData, settings: settingsData, grammar: cleanGrammarList(data.grammar) };
 }
 
 // Click on "Backup": open the dialog with an empty field.
@@ -2149,10 +2215,43 @@ document.querySelector("#open-backup").addEventListener("click", (e) => {
   e.preventDefault();
   document.querySelector("#backup-text").value = "";
   backupMessage("");
+  // the tick box "save a backup first" starts with the setting; without words there is nothing to save
+  document.querySelector("#backup-first").checked = settings.autoBackup;
+  document.querySelector("#backup-first-row").hidden = words.length === 0;
   backupDialog.showModal();
 });
 
 document.querySelector("#backup-close").addEventListener("click", () => backupDialog.close());
+
+// Downloads the backup text as a file. The name starts with the language pair, for example de_en_turtlex_export_2026-12-14.json.
+// Returns the file name, or "" when no download is possible here.
+function downloadBackupFile(text) {
+  try {
+    const name = settings.hintLang + "_" + settings.targetLang + "_turtlex_export_" + new Date().toISOString().slice(0, 10) + ".json";
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return name;
+  } catch (err) {
+    return "";
+  }
+}
+// Before something replaces your words: saves a backup file of the current words (if the setting is on and there are words).
+// Returns false when a backup was wanted but could not be saved and the person decided to stop.
+function autoBackupBeforeReplace(wanted) {
+  if (!wanted || words.length === 0 || tourRunIndex() !== null) return true;
+  const name = downloadBackupFile(buildBackup());
+  if (name) {
+    toast("Backup saved as " + name + ".", 7000);
+    return true;
+  }
+  return confirm("A backup file of your current words could not be saved here. Replace your words anyway?");
+}
 
 // Click on "Export": show the backup text, try to download it as a file and to copy it.
 // Not every embedded page allows downloads, so the text always stays in the field to copy by hand.
@@ -2162,18 +2261,7 @@ document.querySelector("#backup-export").addEventListener("click", async () => {
   field.value = text;
   const done = [];
 
-  try {
-    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    // the file starts with the language pair of the settings, for example de_en_turtlex_export_2026-12-14.json
-    a.download = settings.hintLang + "_" + settings.targetLang + "_turtlex_export_" + new Date().toISOString().slice(0, 10) + ".json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    done.push("file download started");
-  } catch (err) { /* no download possible here */ }
+  if (downloadBackupFile(text)) done.push("file download started");
 
   try {
     await navigator.clipboard.writeText(text);
@@ -2206,14 +2294,19 @@ document.querySelector("#backup-import").addEventListener("click", () => {
     backupMessage(result.error);
     return;
   }
+  // the tick box in the window decides for this import (its start value is the setting)
+  const saveFirst = document.querySelector("#backup-first").checked && words.length > 0 && tourRunIndex() === null;
   if (!confirm("Replace your current " + words.length + " words and all progress with the backup (" +
-      result.words.length + " words)?")) return;
+      result.words.length + " words)?" + (saveFirst ? " A backup file of your current words is saved first." : ""))) return;
+  if (!autoBackupBeforeReplace(saveFirst)) return;
 
   words = result.words;
   progress = result.progress;
   ensureTopics();                                  // old backups may have words without topic
   saveWords();
   saveProgress();
+  grammar = result.grammar;
+  saveGrammar();
   mapState = result.map;
   saveMapState();
   if (result.settings) {
@@ -2307,7 +2400,7 @@ function buildLogos() {
 const MAP_KEY = "wocable-map";
 const ROW_H = 78;                // height of one row in px (must match --row in style.css)
 const MAP_PAD = 26;              // space above the first row in px (must match style.css)
-let mapState = loadMapState();   // {unlocked: [lower-case topic names], at: topic name where the turtle stands}
+let mapState = loadMapState();   // {unlocked: [keys of opened circles], at: key of the circle where the turtle stands, read: [ids of read grammar blocks]}
 let currentMap = null;           // {nodes: [{topic, requires: [topic names]}]}, built from the current topics
 let playerIdx = null;            // index of the circle the turtle stands on
 let walking = false;             // true while the turtle is moving, ignores clicks
@@ -2320,43 +2413,95 @@ let mapBaseHeight = 0;           // height of the map itself in px (without the 
 function loadMapState() {
   try {
     const raw = JSON.parse(localStorage.getItem(MAP_KEY));
-    if (raw && Array.isArray(raw.unlocked)) return { unlocked: raw.unlocked, at: raw.at || null };
+    if (raw && Array.isArray(raw.unlocked)) return { unlocked: raw.unlocked, at: raw.at || null, read: Array.isArray(raw.read) ? raw.read : [] };
   } catch (err) { /* no saved map yet */ }
-  return { unlocked: [], at: null };
+  return { unlocked: [], at: null, read: [] };
 }
 function saveMapState() {
   localStorage.setItem(MAP_KEY, JSON.stringify(mapState));
 }
 
-// One circle per topic, in the order of the topics. Each topic needs the one before it.
+// One circle per subject, in the order of the subjects, with the grammar blocks at their places. Each circle needs the one before it.
+// Node: {type: "words", key, topic, number} or {type: "grammar", key: "g:" + id, id, name, topic: name}. key is what is saved in mapState.
 function buildMap() {
-  const topics = topicNames();
-  return { nodes: topics.map((topic, i) => ({ topic, requires: i > 0 ? [topics[i - 1]] : [] })) };
+  const nodes = [];
+  const placed = new Set();
+  const addAfter = (key) => {
+    for (const g of grammar) {
+      if (placed.has(g.id) || g.after !== key) continue;
+      placed.add(g.id);
+      nodes.push({ type: "grammar", key: "g:" + g.id, id: g.id, name: g.name, topic: g.name, text: g.text });
+      addAfter("g:" + g.id);
+    }
+  };
+  addAfter("");
+  for (const topic of topicNames()) {
+    nodes.push({ type: "words", key: topic.toLowerCase(), topic });
+    addAfter(topic.toLowerCase());
+  }
+  for (const g of grammar) {   // a block whose place does not exist any more goes to the end
+    if (placed.has(g.id)) continue;
+    placed.add(g.id);
+    nodes.push({ type: "grammar", key: "g:" + g.id, id: g.id, name: g.name, topic: g.name, text: g.text });
+    addAfter("g:" + g.id);
+  }
+  let number = 0;
+  nodes.forEach((nd, i) => {
+    if (nd.type === "words") nd.number = ++number;   // only subjects are numbered
+    nd.requires = i > 0 ? [nodes[i - 1]] : [];
+  });
+  return { nodes };
 }
 
-// All words of the topics a circle needs are at least in box 1.
+// The circle before is finished: all its words are at least in box 1, or its grammar text was read.
 function requirementsDone(node) {
   return node.requires.every((r) => {
-    const list = wordsInTopic(r);
+    if (r.type === "grammar") return mapState.read.includes(r.id);
+    const list = wordsInTopic(r.topic);
     return list.length > 0 && list.every((w) => boxFrom(w) >= 1);
   });
 }
 
 function isUnlocked(i) {
-  return i === 0 || mapState.unlocked.includes(currentMap.nodes[i].topic.toLowerCase());
+  return i === 0 || mapState.unlocked.includes(currentMap.nodes[i].key);
+}
+// What is missing for a locked circle (for the message).
+function lockText(nd) {
+  const r = nd.requires[0];
+  if (r && r.type === "grammar") return "\u{1F512} Locked: read \"" + r.name + "\" first.";
+  return "\u{1F512} Locked: learn all words of \"" + (r ? r.topic : "") + "\" first (box 1 or higher).";
 }
 
-// Unlocks every circle whose requirements are done (and remembers it). Returns the names of new ones.
+// Unlocks every circle whose requirements are done (and remembers it). Returns the new ones (nodes).
 function updateUnlocks() {
   const fresh = [];
   currentMap.nodes.forEach((nd, i) => {
     if (!isUnlocked(i) && requirementsDone(nd)) {
-      mapState.unlocked.push(nd.topic.toLowerCase());
-      fresh.push(nd.topic);
+      mapState.unlocked.push(nd.key);
+      fresh.push(nd);
     }
   });
   if (fresh.length) saveMapState();
   return fresh;
+}
+
+// How a circle looks: state (css class), text in the circle, the lines under the name, silver and gold fill (in %).
+// forceOpen: look as if it was open (for the peek window of an opening circle).
+function nodeLook(i, forceOpen) {
+  const nd = currentMap.nodes[i];
+  const open = forceOpen || isUnlocked(i);
+  if (nd.type === "grammar") {
+    const read = mapState.read.includes(nd.id);
+    return { state: !open ? "locked" : read ? "grammar read" : "grammar", dot: open ? "\u{1F4D6}" : "\u{1F512}", name: nd.name,
+      lines: [!open ? "locked" : read ? "grammar \u00B7 read" : "grammar \u00B7 new"], gold: 0, silver: 0 };
+  }
+  const p = topicProgress(nd.topic);
+  const fresh0 = wordsInTopic(nd.topic).filter((w) => boxFrom(w) === 0).length;
+  const lines = [!open ? "locked" : fresh0 > 0 ? fresh0 + " new words waiting" : p.learned + " / " + p.total + " in practice"];
+  if (open && p.silver > 0) lines.push(p.silver + " silver" + (p.gold > 0 ? " \u00B7 " + p.gold + " gold" : ""));
+  const total = Math.max(1, p.total);
+  return { state: !open ? "locked" : fresh0 > 0 ? "has-new" : "done", dot: open ? String(nd.number) : "\u{1F512}", name: nd.topic,
+    lines, gold: open ? p.gold / total * 100 : 0, silver: open ? p.silver / total * 100 : 0 };
 }
 
 // Learned = in box 1 or higher.
@@ -2392,7 +2537,7 @@ function renderMap() {
 
   // start position: the saved circle, or the first one
   if (playerIdx === null) {
-    playerIdx = nodes.findIndex((nd) => nd.topic.toLowerCase() === String(mapState.at).toLowerCase());
+    playerIdx = nodes.findIndex((nd) => nd.key === String(mapState.at).toLowerCase());
   }
   if (playerIdx < 0 || playerIdx >= nodes.length || !isUnlocked(playerIdx)) playerIdx = 0;
 
@@ -2408,38 +2553,9 @@ function renderMap() {
   mapEl.appendChild(line);
 
   nodes.forEach((nd, i) => {
-    const p = topicProgress(nd.topic);
-    const open = isUnlocked(i);
-    const fresh0 = wordsInTopic(nd.topic).filter((w) => boxFrom(w) === 0).length;
-
-    const row = document.createElement("div");
-    row.className = "map-row " + (!open ? "locked" : fresh0 > 0 ? "has-new" : "done");
+    const look = nodeLook(i);
+    const row = peekRow(MAP_PAD + i * ROW_H, look.state, look.dot, look.name, look.lines, look.gold, look.silver);
     row.dataset.index = i;
-    row.style.top = (MAP_PAD + i * ROW_H) + "px";
-
-    const dot = document.createElement("div");
-    dot.className = "dot";
-    dot.textContent = open ? String(i + 1) : "\u{1F512}";
-
-    const name = document.createElement("div");
-    name.className = "map-name";
-    name.textContent = nd.topic;
-    const sub = document.createElement("span");
-    sub.textContent = !open ? "locked" : fresh0 > 0 ? fresh0 + " new words waiting" : p.learned + " / " + p.total + " in practice";
-    name.appendChild(sub);
-
-    // silver and gold: only shown when there is at least one
-    if (open && p.silver > 0) {
-      const medals = document.createElement("span");
-      medals.textContent = p.silver + " silver" + (p.gold > 0 ? " \u00B7 " + p.gold + " gold" : "");
-      name.appendChild(medals);
-      // the circle is filled from the left: gold first, then silver, then the normal color
-      const total = Math.max(1, p.total);
-      dot.style.setProperty("--g", (p.gold / total * 100) + "%");
-      dot.style.setProperty("--s", (p.silver / total * 100) + "%");
-    }
-
-    row.append(dot, name);
     mapEl.appendChild(row);
   });
 
@@ -2451,11 +2567,11 @@ function renderMap() {
   layoutMap();
 
   // a circle that was just created by "Add Vocabulary" has its own event, so it gets no "path opened" window
-  const announce = fresh.filter((t) => !skipUnlockPeek.has(t.toLowerCase()));
+  const announce = fresh.filter((nd) => !skipUnlockPeek.has(nd.key));
   if (announce.length) {
-    document.querySelector("#map-msg").textContent = "\u{1F389} New path opened: " + announce.join(", ") + "!";
+    document.querySelector("#map-msg").textContent = "\u{1F389} New path opened: " + announce.map((nd) => nd.topic).join(", ") + "!";
     if (mapReady) {
-      for (const topic of announce) peekQueue.push({ kind: "unlock", topic });
+      for (const nd of announce) peekQueue.push({ kind: "unlock", topic: nd.topic, key: nd.key });
       flushToasts();
     }
   }
@@ -2470,7 +2586,7 @@ async function walkToNode(i, openAfter = true) {
   const nd = currentMap.nodes[i];
   const msg = document.querySelector("#map-msg");
   if (!isUnlocked(i)) {
-    msg.textContent = "\u{1F512} Locked: learn all words of \"" + nd.requires.join(", ") + "\" first (box 1 or higher).";
+    msg.textContent = lockText(nd);
     return;
   }
   msg.textContent = "";
@@ -2484,7 +2600,7 @@ async function walkToNode(i, openAfter = true) {
     scrollToTurtle(true);
     await sleep(260);
   }
-  mapState.at = nd.topic;
+  mapState.at = nd.key;
   saveMapState();
   walking = false;
   if (openAfter) openPop(i);
@@ -2497,7 +2613,11 @@ mapScroll.addEventListener("click", (e) => {
   const row = e.target.closest(".map-row");
   if (!row) { closePop(); return; }
   const i = Number(row.dataset.index);
-  if (i === playerIdx && isUnlocked(i) && !walking) { popIdx === i ? closePop(true) : openPop(i); return; }
+  if (i === playerIdx && isUnlocked(i) && !walking) {
+    if (currentMap.nodes[i].type === "grammar") { openGrammar(i); return; }
+    popIdx === i ? closePop(true) : openPop(i);
+    return;
+  }
   walkToNode(i);
 });
 
@@ -2643,6 +2763,7 @@ function renderPop() {
 // Opens the window of circle i next to the circle. Enter then does the main thing:
 // start the new words (green circle) or close the window (violet circle).
 function openPop(i) {
+  if (currentMap.nodes[i].type === "grammar") { openGrammar(i); return; }   // a blue circle opens its reading window
   popIdx = i;
   popExpanded = false;
   popEl.hidden = false;
@@ -2713,11 +2834,12 @@ function buildMini() {
   miniEl.innerHTML = "";
   const size = Math.max(3, Math.min(8, ROW_H * miniRatio - 3));
   miniDots = nodes.map((nd, i) => {
-    const p = topicProgress(nd.topic);
     const open = isUnlocked(i);
-    const fresh0 = wordsInTopic(nd.topic).filter((w) => boxFrom(w) === 0).length;
+    const gram = nd.type === "grammar";
+    const p = gram ? { total: 0, gold: 0, silver: 0 } : topicProgress(nd.topic);
+    const fresh0 = gram ? 0 : wordsInTopic(nd.topic).filter((w) => boxFrom(w) === 0).length;
     const dot = document.createElement("div");
-    dot.className = "mini-dot " + (!open ? "locked" : p.total > 0 && p.gold === p.total ? "gold"
+    dot.className = "mini-dot " + (!open ? "locked" : gram ? "grammar" : p.total > 0 && p.gold === p.total ? "gold"
       : p.total > 0 && p.silver === p.total ? "silver" : fresh0 > 0 ? "has-new" : "done");
     dot.style.width = dot.style.height = size + "px";
     dot.style.top = Math.round(6 + (MAP_PAD + i * ROW_H + ROW_H / 2) * miniRatio - size / 2) + "px";
@@ -2755,6 +2877,83 @@ function miniJump(e) {
 }
 miniEl.addEventListener("pointerdown", (e) => { miniEl.setPointerCapture(e.pointerId); miniJump(e); });
 miniEl.addEventListener("pointermove", (e) => { if (e.buttons) miniJump(e); });
+
+// ---- grammar: the reading window of a blue circle ----
+// The text is split into pages (a paragraph is never cut). Opening a block marks it as read, which opens the next circle.
+const grammarDialog = document.querySelector("#grammar-dialog");
+let gramView = null;   // {node, pages: [[paragraph, ...], ...], page}
+
+// Splits the paragraphs into pages of about the same length (shorter pages on a phone).
+function grammarPages(text) {
+  const budget = matchMedia("(max-width: 600px)").matches ? 420 : 700;   // characters per page
+  const pages = [];
+  let cur = [];
+  let len = 0;
+  for (const para of text) {
+    if (cur.length && len + para.length > budget) { pages.push(cur); cur = []; len = 0; }
+    cur.push(para);
+    len += para.length;
+  }
+  if (cur.length) pages.push(cur);
+  return pages;
+}
+
+// Writes a paragraph into an element: text in *stars* becomes italic (the language you learn).
+function writeGrammarText(el, text) {
+  for (const part of text.split(/(\*[^*]+\*)/)) {
+    if (!part) continue;
+    if (part.length > 2 && part[0] === "*" && part[part.length - 1] === "*") {
+      const em = tagText(document.createElement("em"), "target");
+      em.textContent = part.slice(1, -1);
+      el.appendChild(em);
+    } else {
+      el.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+function renderGrammar() {
+  const { node, pages, page } = gramView;
+  document.querySelector("#grammar-title").textContent = node.name;
+  const counter = document.querySelector("#grammar-page");
+  counter.textContent = pages.length > 1 ? "Page " + (page + 1) + " / " + pages.length : "";
+  counter.hidden = pages.length <= 1;
+  const body = document.querySelector("#grammar-text");
+  body.innerHTML = "";
+  for (const para of pages[page]) {
+    const p = document.createElement("p");
+    writeGrammarText(p, para);
+    body.appendChild(p);
+  }
+  body.scrollTop = 0;
+  const back = document.querySelector("#grammar-back"), next = document.querySelector("#grammar-next");
+  back.hidden = page === 0;
+  next.hidden = page >= pages.length - 1;
+  (next.hidden ? document.querySelector("#grammar-close") : next).focus();   // Enter goes on, on the last page it closes
+}
+
+function openGrammar(i) {
+  const node = currentMap.nodes[i];
+  closePop();
+  if (!mapState.read.includes(node.id)) {
+    mapState.read.push(node.id);   // read: the next circle opens when this window is closed
+    saveMapState();
+  }
+  gramView = { node, pages: grammarPages(node.text), page: 0 };
+  grammarDialog.showModal();   // open first: the focus can only be set in a window that is open
+  renderGrammar();
+}
+
+document.querySelector("#grammar-close").addEventListener("click", () => grammarDialog.close());
+document.querySelector("#grammar-back").addEventListener("click", () => { gramView.page--; renderGrammar(); });
+document.querySelector("#grammar-next").addEventListener("click", () => { gramView.page++; renderGrammar(); });
+grammarDialog.addEventListener("close", () => {
+  gramView = null;
+  if (!document.querySelector("#map-page").hidden) {
+    renderMap();   // the next circle may open now
+    mapEl.focus({ preventScroll: true });
+  }
+});
 
 // Two pages: the game (home, practices all learned words) and the map (adds new words).
 // The top bar button switches between them: on the game page it says "Overview", on the map page "Practice".
@@ -2952,7 +3151,7 @@ function peekRow(top, state, number, topic, subLines, gold, silver) {
   row.style.top = top + "px";
   const dot = document.createElement("div");
   dot.className = "dot";
-  dot.textContent = state === "locked" ? "\u{1F512}" : String(number);
+  dot.textContent = state === "locked" ? "\u{1F512}" : String(number);   // number: the text of the circle (a number or the book sign)
   dot.style.setProperty("--g", gold + "%");
   dot.style.setProperty("--s", silver + "%");
   const name = document.createElement("div");
@@ -2969,15 +3168,8 @@ function peekRow(top, state, number, topic, subLines, gold, silver) {
 
 // A circle row exactly as the map draws it (state, number, lines, silver and gold fill) for node number i.
 function peekMapRow(top, i) {
-  const nd = currentMap.nodes[i];
-  const open = isUnlocked(i);
-  const p = topicProgress(nd.topic);
-  const fresh0 = wordsInTopic(nd.topic).filter((w) => boxFrom(w) === 0).length;
-  const state = !open ? "locked" : fresh0 > 0 ? "has-new" : "done";
-  const lines = [!open ? "locked" : fresh0 > 0 ? fresh0 + " new words waiting" : p.learned + " / " + p.total + " in practice"];
-  if (open && p.silver > 0) lines.push(p.silver + " silver" + (p.gold > 0 ? " \u00B7 " + p.gold + " gold" : ""));
-  const total = Math.max(1, p.total);
-  return peekRow(top, state, i + 1, nd.topic, lines, p.gold / total * 100, p.silver / total * 100);
+  const look = nodeLook(i);
+  return peekRow(top, look.state, look.dot, look.name, look.lines, look.gold, look.silver);
 }
 
 // The sub lines of a topic circle: progress, and silver / gold when there are some.
@@ -3025,32 +3217,34 @@ function showNextPeek() {
   }
   document.querySelector("#peek-text").classList.toggle("plain", ev.kind === "newcircle");   // normal weight, only the name is bold
   const nodes = currentMap.nodes;
-  const i = nodes.findIndex((n) => n.topic.toLowerCase() === ev.topic.toLowerCase());
-  const p = topicProgress(ev.topic);
-  const fresh = wordsInTopic(ev.topic).some((w) => boxFrom(w) === 0);
+  const i = nodes.findIndex((n) => n.key === (ev.key || ev.topic.toLowerCase()));
+  if (i < 0) { showNextPeek(); return; }   // the circle is gone: next event
+  const isGrammar = nodes[i].type === "grammar";
+  const p = isGrammar ? { learned: 0, total: 0 } : topicProgress(ev.topic);
+  const fresh = !isGrammar && wordsInTopic(ev.topic).some((w) => boxFrom(w) === 0);
   const state = fresh ? "has-new" : "done";
 
   if (ev.kind === "unlock") {
     // the circle above, a dotted road growing down to the new circle, which is locked first and then opens
     document.querySelector("#peek-title").textContent = "New path!";
     stage.style.height = (ROW_H * 2) + "px";
-    const prev = nodes[i - 1];
     const line = document.createElement("div");
     line.className = "map-line peek-line";
     line.style.top = (ROW_H / 2) + "px";
     line.style.height = ROW_H + "px";
     stage.appendChild(line);
-    stage.appendChild(peekRow(0, "done", i, prev.topic, [], 0, 0));
-    const row = peekRow(ROW_H, "locked", i + 1, ev.topic, ["locked"], 0, 0);
+    stage.appendChild(peekMapRow(0, i - 1));
+    const row = peekRow(ROW_H, "locked", "", ev.topic, ["locked"], 0, 0);
     stage.appendChild(row);
     const dot = row.querySelector(".dot");
     later(1100, () => dot.classList.add("shake"));
     later(1800, () => {
       dot.classList.remove("shake");
-      row.className = "map-row " + state;
-      dot.textContent = String(i + 1);
+      const look = nodeLook(i, true);
+      row.className = "map-row " + look.state;
+      dot.textContent = look.dot;
       dot.classList.add("pop");
-      row.querySelector(".map-name span").textContent = fresh ? "new words waiting" : p.learned + " / " + p.total + " in practice";
+      row.querySelector(".map-name span").textContent = look.lines[0];
     });
     document.querySelector("#peek-text").textContent = 'New circle opened: "' + ev.topic + '"!';
   } else if (ev.kind === "newcircle") {
@@ -3088,7 +3282,7 @@ function showNextPeek() {
     stage.style.height = ROW_H + "px";
     const total = Math.max(1, p.total);
     const pct = (n) => (n / total * 100);
-    const row = peekRow(0, state, i + 1, ev.topic, topicLines(ev.topic, ev.before.silver, ev.before.gold), pct(ev.before.gold), pct(ev.before.silver));
+    const row = peekRow(0, state, String(nodes[i].number), ev.topic, topicLines(ev.topic, ev.before.silver, ev.before.gold), pct(ev.before.gold), pct(ev.before.silver));
     stage.appendChild(row);
     const dot = row.querySelector(".dot");
     later(700, () => {
@@ -3465,7 +3659,19 @@ function updateKeyboardNote() {
 }
 for (const side of ["hint", "target"]) document.querySelector("#set-" + side + "-lang").addEventListener("change", updateKeyboardNote);
 
+// the two tabs of the settings window: "Language" and "Import / Export"
+function showSettingsTab(name) {
+  for (const t of ["lang", "backup"]) {
+    const on = t === name;
+    document.querySelector("#set-tab-" + t).setAttribute("aria-selected", String(on));
+    document.querySelector("#set-panel-" + t).hidden = !on;
+  }
+}
+for (const t of ["lang", "backup"]) document.querySelector("#set-tab-" + t).addEventListener("click", () => showSettingsTab(t));
+
 document.querySelector("#open-settings").addEventListener("click", () => {
+  showSettingsTab("lang");
+  document.querySelector("#set-auto-backup").checked = settings.autoBackup;
   for (const side of ["hint", "target"]) {
     document.querySelector("#set-" + side + "-lang").value = settings[side + "Lang"];
     document.querySelector("#set-" + side + "-dir").value = settings[side + "Dir"];
@@ -3483,7 +3689,8 @@ document.querySelector("#settings-save").addEventListener("click", () => {
     hintLang: document.querySelector("#set-hint-lang").value,
     hintDir: document.querySelector("#set-hint-dir").value,
     targetLang: document.querySelector("#set-target-lang").value,
-    targetDir: document.querySelector("#set-target-dir").value
+    targetDir: document.querySelector("#set-target-dir").value,
+    autoBackup: document.querySelector("#set-auto-backup").checked
   });
   saveSettings();
   applyLanguageToPage();
