@@ -6,7 +6,7 @@ It runs completely in the browser. There is no account and no server: your words
 
 ## Try it out
 
-**https://YOUR-USERNAME.github.io/turtlex/**
+**https://stelkens.github.io/turtlex/**
 
 Open the link in any modern browser, on a PC or on a phone. No sign-up needed. On your first visit a short interactive **tour** shows how everything works. The **?** button at the top right starts it again.
 
