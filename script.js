@@ -2492,7 +2492,7 @@ function nodeLook(i, forceOpen) {
   const open = forceOpen || isUnlocked(i);
   if (nd.type === "grammar") {
     const read = mapState.read.includes(nd.id);
-    return { state: !open ? "locked" : read ? "grammar read" : "grammar", dot: open ? "\u{1F4D6}" : "\u{1F512}", name: nd.name,
+    return { state: !open ? "locked" : read ? "grammar read" : "grammar", dot: !open ? "\u{1F512}" : read ? "\u{1F4D6}" : "\u{1F4D5}", name: nd.name,   // closed book = not read yet, open book = read
       lines: [!open ? "locked" : read ? "grammar \u00B7 read" : "grammar \u00B7 new"], gold: 0, silver: 0 };
   }
   const p = topicProgress(nd.topic);
