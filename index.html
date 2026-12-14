@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wocable</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- small icon in the browser tab: a green letter tile -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%233a3a3c'/%3E%3Crect x='8' y='8' width='48' height='48' rx='8' fill='green'/%3E%3Ctext x='32' y='47' font-size='38' font-weight='800' text-anchor='middle' font-family='Arial' fill='black'%3EW%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- top bar: logo at the left, the three main functions in the middle (small Backup button at the right) -->
+  <header id="topbar">
+    <!-- the letter tiles are filled in by script.js (buildLogos) -->
+    <h1 class="logo" role="button" tabindex="0" aria-label="Wocable - go to the Overview" title="Overview"></h1>
+    <nav id="menu">
+      <button type="button" id="open-map">Overview</button>
+      <!-- the bubble (#new-status) shows why "New words" is locked, or which subject is next, on hover -->
+      <span class="tip-wrap">
+        <button type="button" id="open-new">New words</button>
+        <span id="new-status" role="tooltip"></span>
+      </span>
+      <button type="button" id="open-list">Show all words</button>
+      <button type="button" id="open-vocab">Add Vocabulary</button>
+    </nav>
+    <!-- top right: "?" restarts the tour, and the small backup button -->
+    <div id="topbar-right">
+      <button type="button" id="open-settings" title="Settings" aria-label="Settings">&#9881;&#65039;</button>
+      <button type="button" id="open-help" title="Show the tour" aria-label="Show the tour">?</button>
+      <button type="button" id="open-backup" aria-label="Import / Export"><span class="bk-txt">Import / Export</span></button>
+    </div>
+  </header>
+
+  <!-- small bubble at the top right for events (new circle opened, new words possible again) -->
+  <div id="toast" aria-live="polite"></div>
+
+  <!-- the game: centered, the box overview sits at the side -->
+  <div id="layout">
+    <!-- the map (page "Overview"): same middle column as the game. The circles are built by script.js (renderMap) -->
+    <section id="map-page">
+      <div id="map-wrap">
+        <!-- small overview of all circles, left of the map; only shown when the map has to scroll -->
+        <div id="minimap" hidden aria-hidden="true"></div>
+        <div id="map-scroll">
+          <div id="map" tabindex="0" aria-label="Map of your subjects"></div>
+          <!-- the window of a circle: opens right next to it (a sheet at the bottom on a phone) -->
+          <div id="node-pop" role="dialog" aria-label="Words of this circle" hidden></div>
+        </div>
+      </div>
+      <p id="map-msg"></p>
+      <p id="map-empty" hidden>Your map is empty. Click "Add Vocabulary" to add your first words.</p>
+    </section>
+
+    <main id="game">
+      <p id="hint"></p>
+      <!-- wrong guesses appear between the word to translate and the input field -->
+      <div id="board"></div>
+      <input id="guess" autocomplete="off" spellcheck="false" autocapitalize="off">
+      <div><button id="go">Check</button></div>
+      <p id="msg"></p>
+    </main>
+    <aside id="boxView"></aside>
+  </div>
+
+  <!-- result window after a word: title, word pair, box change, next button -->
+  <dialog id="correct">
+    <h2 id="correct-title">Correct!</h2>
+    <p id="correct-text"></p>
+    <div id="correct-box"></div>
+    <p id="correct-note"></p>
+    <form method="dialog">
+      <button autofocus>Next word</button>
+    </form>
+  </dialog>
+
+  <!-- peek window: shows an event like a path opening or a circle getting silver (see showNextPeek in script.js) -->
+  <dialog id="peek-dialog">
+    <h3 id="peek-title"></h3>
+    <div id="peek-stage"></div>
+    <p id="peek-text"></p>
+    <button id="peek-ok">Nice!</button>
+  </dialog>
+
+  <!-- window of one map waypoint (topic): progress and what you can do there -->
+  <!-- add vocabulary -->
+  <dialog id="vocab-dialog">
+    <div class="logo" role="img" aria-label="Wocable"></div>
+    <h3>Add Vocabulary</h3>
+    <div>
+      <div class="topic-combo"><label>Subject <input id="vocab-topic" placeholder="e.g. Body1" autocomplete="off"></label>
+        <ul id="vocab-topics" role="listbox" hidden></ul></div>
+      <datalist id="topic-list"></datalist>
+      <p class="topic-hint">A subject holds 5 to 15 words.</p>
+    </div>
+    <p class="vocab-how">Enter per line a pair of words separated by ; or Tab:</p>
+    <p class="vocab-head">hint ; answer</p>
+    <!-- the gray examples are the placeholder: they disappear when the field gets the focus -->
+    <textarea id="vocab-text" rows="12" cols="40" placeholder="Examples (for learning German):&#10;dog ; Hund&#10;cat [Tab] Katze&#10;&#128045; [Tab] Maus"></textarea>
+    <p id="vocab-msg"></p>
+    <div class="actions">
+      <button id="vocab-cancel">Cancel</button>
+      <button id="vocab-save">Add</button>
+    </div>
+  </dialog>
+
+  <!-- all words -->
+  <dialog id="list-dialog">
+    <div class="logo" role="img" aria-label="Wocable"></div>
+    <h3 id="list-title">All words</h3>
+    <div><button id="list-hall" hidden>Hall of Brain</button></div>
+    <p id="list-msg"></p>
+
+    <div class="list-toolbar">
+      <label>Sort by
+        <select id="list-sort">
+          <option value="hint">Hint A-Z</option>
+          <option value="target">Answer A-Z</option>
+          <option value="topic">Subject A-Z</option>
+          <option value="box-asc">Box 0-8</option>
+          <option value="box-desc">Box 8-0</option>
+        </select>
+      </label>
+      <input id="list-search" type="search" placeholder="Search...">
+    </div>
+
+    <div class="list-scroll">
+      <table id="list-table"></table>
+    </div>
+
+    <div class="list-actions">
+      <button id="list-close">Close</button>
+      <button id="list-cancel" hidden>Cancel</button>
+      <button id="list-edit">Edit</button>
+      <button id="list-delete">Delete</button>
+      <button id="list-delete-confirm" hidden>Delete selected (0)</button>
+      <button id="list-save" hidden>Save all</button>
+    </div>
+  </dialog>
+
+  <!-- new words session (stage 1-4) -->
+  <dialog id="new-dialog">
+    <div class="logo" role="img" aria-label="Wocable"></div>
+    <h3 id="new-title"></h3>
+    <p id="new-progress"></p>
+    <div id="new-content"></div>
+    <p id="new-msg"></p>
+    <div class="actions">
+      <button id="new-stop">Stop</button>
+      <button id="new-next">Next</button>
+    </div>
+  </dialog>
+
+  <!-- backup -->
+  <!-- Hall of Brain: all silver and gold word pairs -->
+  <dialog id="hall-dialog">
+    <h3>🏆 Hall of Brain</h3>
+    <p id="hall-total"></p>
+    <div id="hall-content"></div>
+    <div class="actions">
+      <button id="hall-close">Close</button>
+    </div>
+  </dialog>
+
+  <!-- settings: language and writing direction of the hints and of the answers -->
+  <dialog id="settings-dialog">
+    <h3>Settings</h3>
+    <p>Choose the languages of your word list. This sets the writing direction, for example right to left for Arabic. Your words are not changed.</p>
+    <div class="settings-grid">
+      <label for="set-hint-lang">Hint language</label>
+      <select id="set-hint-lang"></select>
+      <label for="set-hint-dir">Hint direction</label>
+      <select id="set-hint-dir"></select>
+      <label for="set-target-lang">Answer language</label>
+      <select id="set-target-lang"></select>
+      <label for="set-target-dir">Answer direction</label>
+      <select id="set-target-dir"></select>
+    </div>
+    <p id="set-kb-note" class="settings-note"></p>
+    <div class="actions">
+      <button id="settings-cancel">Cancel</button>
+      <div class="actions-right">
+        <button id="settings-save">Save</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="backup-dialog">
+    <h3>Import / Export</h3>
+    <p>Export creates a text with all your words and progress. Import replaces everything with a backup.</p>
+    <textarea id="backup-text" rows="4"></textarea>
+    <p id="backup-msg"></p>
+    <input type="file" id="backup-file" accept=".json,application/json">
+    <div class="actions">
+      <button id="backup-close">Close</button>
+      <div class="actions-right">
+        <button id="backup-export">Export</button>
+        <button id="backup-import">Import</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- guided tour: dark layer with a hole around the explained element, and a bubble with the text (see script.js, "tour") -->
+  <div id="tour" hidden>
+    <div class="tour-hole"></div>
+    <div class="tour-bubble" role="dialog" aria-live="polite">
+      <h3 id="tour-title"></h3>
+      <p id="tour-text"></p>
+      <div class="tour-foot">
+        <button type="button" id="tour-skip">Skip</button>
+        <span id="tour-count"></span>
+        <div class="tour-buttons">
+          <button type="button" id="tour-back">Back</button>
+          <button type="button" id="tour-next">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- legal links -->
+  <p id="legal"><a href="datenschutz.html">Datenschutz</a></p>
+
+  <script src="script.js"></script>
+  <!-- visitor statistics (GoatCounter): no cookies, counts page views only. Words and progress never leave the browser. -->
+  <script data-goatcounter="https://wocable.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
