@@ -84,6 +84,30 @@
   </dialog>
 
   <!-- window of one map waypoint (topic): progress and what you can do there -->
+  <!-- the words of one box: looks like the inside of a box -->
+  <dialog id="box-dialog">
+    <!-- seen from above: top wall (fixed), side walls (fixed), floor (scrolls), bottom wall (comes at the end of the scrolling floor) -->
+    <div class="box-side box-side-l"></div>
+    <div class="box-side box-side-r"></div>
+    <div class="box-top">
+      <button id="box-close">Close</button>
+      <h3 id="box-title"></h3>
+    </div>
+    <div class="box-scroll">
+      <div class="box-body">
+        <p id="box-sub"></p>
+        <div id="box-list"></div>
+        <div id="box-empty" hidden>
+          <svg class="web web-l" viewBox="0 0 100 100" aria-hidden="true"><g><path d="M0 0 H100 M0 0 V100 M0 0 L90 70 M0 0 L68 90 M0 0 L96 40"/><path d="M0 28 Q22 24 30 0 M0 52 Q38 46 54 0 M0 76 Q52 68 78 0"/></g></svg>
+          <svg class="web web-r" viewBox="0 0 100 100" aria-hidden="true"><g><path d="M100 0 H0 M100 0 V100 M100 0 L10 70 M100 0 L32 90 M100 0 L4 40"/><path d="M100 28 Q78 24 70 0 M100 52 Q62 46 46 0 M100 76 Q48 68 22 0"/></g></svg>
+          <div class="spider-thread"><span class="spider" role="img" aria-label="spider">&#128375;&#65039;</span></div>
+          <p>Nothing in here yet.</p>
+        </div>
+      </div>
+      <div class="box-bottom"></div>
+    </div>
+  </dialog>
+
   <!-- add vocabulary -->
   <dialog id="vocab-dialog">
     <div class="logo" role="img" aria-label="Wocable"></div>

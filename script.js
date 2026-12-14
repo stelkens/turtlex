@@ -297,7 +297,15 @@ function buildView(){
   elem.innerHTML = "";
   //starts at box 0 (new words) and ends at the last box
   for (let i = 0; i <= NUM_BOXES; i++){
-    elem.innerHTML += `<div class="boxes" id="box-${i}">Box ${i}: <b>0</b></div>`;
+    // every box is a button: a click shows the words inside (see openBox)
+    const box = document.createElement("button");
+    box.type = "button";
+    box.className = "boxes";
+    box.id = "box-" + i;
+    box.append("Box " + i + ": ", document.createElement("b"));
+    box.querySelector("b").textContent = "0";
+    box.addEventListener("click", () => openBox(i));
+    elem.appendChild(box);
   }
 }
 
@@ -1142,6 +1150,37 @@ function setMode(mode) {
   renderList();
   listKeyboard.refresh();
 }
+
+// ---- the words of one box: a window that looks like the inside of a box ----
+// A click on "Box n" lists the words in it. An empty box shows cobwebs and a small spider.
+const boxDialog = document.querySelector("#box-dialog");
+function openBox(n) {
+  const list = words.filter((w) => boxFrom(w) === n)
+    .sort((a, b) => a.topic.localeCompare(b.topic) || a.hint.localeCompare(b.hint));
+  document.querySelector("#box-title").textContent = "Box " + n;
+  document.querySelector("#box-sub").textContent =
+    (n === 0 ? "New words that wait to be learned. " : "") + list.length + (list.length === 1 ? " word" : " words");
+  const holder = document.querySelector("#box-list");
+  holder.innerHTML = "";
+  for (const w of list) {
+    const line = document.createElement("div");
+    line.className = "box-word";
+    const hint = tagText(document.createElement("span"), "hint");
+    hint.textContent = (w.rev ? "\u2194 " : "") + w.hint;   // the arrow marks a reverse card
+    const target = tagText(document.createElement("span"), "target");
+    target.textContent = w.target;
+    const topic = document.createElement("span");
+    topic.className = "box-topic";
+    topic.textContent = w.topic;
+    line.append(hint, " \u2192 ", target, topic);
+    holder.appendChild(line);
+  }
+  document.querySelector("#box-empty").hidden = list.length > 0;
+  holder.hidden = list.length === 0;
+  boxDialog.showModal();
+  document.querySelector("#box-close").focus();   // Enter closes the window
+}
+document.querySelector("#box-close").addEventListener("click", () => boxDialog.close());
 
 // The Hall of Brain button appears with the first silver word (and stays)
 const HALL_KEY = "wocable-hall";
@@ -2443,8 +2482,9 @@ mapScroll.addEventListener("keydown", (e) => {
     openPop(playerIdx);
     return;
   }
-  // inside the window only left / right walk on; up / down scroll the word list
-  const step = (inPop ? { ArrowRight: 1, ArrowLeft: -1 } : { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 })[e.key];
+  // all four arrow keys walk, also while a window is open (the turtle moves up and down on the map).
+  // A long word list in the window is scrolled with the mouse wheel, a swipe, Page Up / Page Down.
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!step) return;
   e.preventDefault();
   const target = playerIdx + step;
@@ -2802,9 +2842,7 @@ function syncMedals() {
     return;
   }
   // the first silver word: the Hall of Brain is unlocked (the button is in "Show all words")
-  if (news.some((n) => n.type === "silver") && !hallFlag()) {
-    toast('\u{1F3C6} Hall of Brain unlocked! Find it under "Show all words". All your silver and gold words are collected there.', 8000);
-  }
+  const firstSilver = news.some((n) => n.type === "silver") && !hallFlag();
   if (news.some((n) => n.type === "silver")) unlockHall();
   for (const n of news) {
     const q = '"' + n.w.target + '"';
@@ -2823,6 +2861,7 @@ function syncMedals() {
       toast('\u{1F948} The reverse card for ' + q + ' was added to box 1.');
     }
   }
+  if (firstSilver) peekQueue.push({ kind: "hall" });   // after the silver window: the new button, shown as a picture
   flushToasts();   // show the peek windows (or the bubbles) now, if no window is open
 }
 
@@ -2928,6 +2967,31 @@ function showNextPeek() {
 
   const stage = document.querySelector("#peek-stage");
   stage.innerHTML = "";
+  stage.style.display = "";
+  if (ev.kind === "hall") {
+    // the new button as it looks in "Show all words": it pops in under the title of that window
+    document.querySelector("#peek-title").textContent = "Hall of Brain!";
+    document.querySelector("#peek-text").classList.remove("plain");
+    stage.style.height = "120px";
+    stage.style.display = "flex";
+    stage.style.flexDirection = "column";
+    stage.style.alignItems = "center";
+    stage.style.justifyContent = "center";
+    const title = document.createElement("div");
+    title.className = "hall-demo-title";
+    title.textContent = "All words";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.tabIndex = -1;
+    btn.className = "hall-demo-btn pop";
+    btn.textContent = "Hall of Brain";
+    stage.append(title, btn);
+    document.querySelector("#peek-text").textContent =
+      'Hall of Brain unlocked! Find it under "Show all words". All your silver and gold words are collected there.';
+    peekDialog.showModal();
+    document.querySelector("#peek-ok").focus();
+    return;
+  }
   document.querySelector("#peek-text").classList.toggle("plain", ev.kind === "newcircle");   // normal weight, only the name is bold
   const nodes = currentMap.nodes;
   const i = nodes.findIndex((n) => n.topic.toLowerCase() === ev.topic.toLowerCase());
