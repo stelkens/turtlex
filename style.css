@@ -1,5 +1,5 @@
 /* ==========================================================
-   Wocable - styles
+   Turtlex - styles
    1 basics   2 top bar, logo, menu + bubble   3 game page   4 dialogs   5 phone
    ========================================================== */
 
@@ -81,7 +81,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 #menu { grid-column: 2; display: flex; justify-content: center; gap: 10px; }
 #menu button { font-size: 1rem; padding: 9px 18px; border-radius: 999px; }
 
-/* the logo: the word WOCABLE as letter tiles in a dark badge, like a round of the game.
+/* the logo: the word TURTLEX as letter tiles in a dark badge, like a round of the game.
    The tiles are created by buildLogos() in script.js */
 .logo {
   --lc: 32px;                 /* size of one tile */

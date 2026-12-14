@@ -24,7 +24,7 @@ function realKeys() {
   const keys = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.startsWith("wocable-") && k !== TOUR_KEY && k !== TOUR_BACKUP_KEY) keys.push(k);
+    if (k && k.startsWith("wocable-") && k !== TOUR_KEY && k !== TOUR_BACKUP_KEY && k !== "wocable-no-stats") keys.push(k);   // the statistics opt-out is not part of the practice space
   }
   return keys;
 }
@@ -2061,7 +2061,7 @@ function backupMessage(text) {
 // Builds the backup text from the current words and progress.
 function buildBackup() {
   return JSON.stringify({
-    app: "wocable",
+    app: "turtlex",
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     settings,
@@ -2082,8 +2082,8 @@ function parseBackup(text) {
   } catch (err) {
     return { error: "This is not a valid backup text." };
   }
-  if (!data || data.app !== "wocable" || !Array.isArray(data.words)) {
-    return { error: "This does not look like a Wocable backup." };
+  if (!data || (data.app !== "turtlex" && data.app !== "wocable") || !Array.isArray(data.words)) {
+    return { error: "This does not look like a Turtlex backup." };
   }
   const oldFormat = !(Number(data.version) >= 2);
 
@@ -2166,8 +2166,8 @@ document.querySelector("#backup-export").addEventListener("click", async () => {
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    // the file starts with the language pair of the settings, for example de_en_wocable_export_2026-12-14.json
-    a.download = settings.hintLang + "_" + settings.targetLang + "_wocable_export_" + new Date().toISOString().slice(0, 10) + ".json";
+    // the file starts with the language pair of the settings, for example de_en_turtlex_export_2026-12-14.json
+    a.download = settings.hintLang + "_" + settings.targetLang + "_turtlex_export_" + new Date().toISOString().slice(0, 10) + ".json";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -2283,13 +2283,13 @@ function migrateToBox0() {
 }
 
 //---------- logo ----------
-// The logo is the word WOCABLE as letter tiles (colors are set in style.css).
+// The logo is the word TURTLEX as letter tiles (colors are set in style.css).
 // Every element with the class "logo" (top bar and the big dialogs) gets the same tiles:
 // the W is light green ("logo-w"), all other tiles have the color of the page ("logo-rest").
 function buildLogos() {
   document.querySelectorAll(".logo").forEach((el) => {
     el.innerHTML = "";
-    "WOCABLE".split("").forEach((letter, i) => {
+    "TURTLEX".split("").forEach((letter, i) => {
       const tile = document.createElement("span");
       tile.className = i === 0 ? "logo-w" : "logo-rest";
       tile.textContent = letter;
@@ -3533,7 +3533,7 @@ function dialogClosed(sel) {
 // opener = button that opens that window (lit up if the window was closed); allow = what can be clicked;
 // next = show the Next button; until = the step ends by itself when this returns true; quiet = bubble hides while the dialog is open.
 const tourSteps = [
-  { target: null, page: "map", next: true, title: "Welcome to Wocable!",
+  { target: null, page: "map", next: true, title: "Welcome to Turtlex!",
     text: "This tour shows how everything works, and you try it with example words. Your own words and progress stay untouched and are back when the tour is over." },
   { target: "#open-settings", page: "map", allow: ["#open-settings"], until: dialogOpened("#settings-dialog"), title: "Settings",
     text: "First choose your languages. Click the gear button." },
@@ -3827,7 +3827,7 @@ function goToOverview() {
 document.querySelectorAll(".logo").forEach((el) => {
   el.setAttribute("role", "button");
   el.tabIndex = 0;
-  el.setAttribute("aria-label", "Wocable - go to the Overview");
+  el.setAttribute("aria-label", "Turtlex - go to the Overview");
   el.title = "Overview";
   el.style.cursor = "pointer";
   el.addEventListener("click", goToOverview);
