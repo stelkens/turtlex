@@ -509,8 +509,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 @keyframes dot-pop { 40% { transform: scale(1.35); } }
 
 /* Guided tour: dark layer, a hole around the explained element, and a bubble with the text */
-#tour { position: fixed; inset: 0; z-index: 40; }
-#tour.no-target { background: rgba(0, 0, 0, 0.55); }
+#tour { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+#tour[hidden] { display: none; }
+#tour.no-target:not(.bare) { background: rgba(0, 0, 0, 0.55); }
+#tour.bare .tour-hole { display: none; }
 .tour-hole {
   position: fixed; border-radius: 12px; pointer-events: none;
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55), 0 0 0 3px #fff inset;
@@ -520,12 +522,13 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 .tour-bubble {
   position: fixed; width: min(340px, calc(100vw - 16px)); box-sizing: border-box;
   background: #fff; border-radius: 16px; padding: 16px 18px 14px; box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  pointer-events: auto; color: #222; text-align: left;
 }
+#tour-extra { background: #ede7fb; border-color: #b9a6ea; font-weight: 700; }
 .tour-bubble h3 { margin: 0 0 6px; color: #5b3f9e; }
 .tour-bubble p { margin: 0 0 14px; line-height: 1.45; }
 .tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tour-buttons { display: flex; gap: 8px; }
-#tour-count { font-size: .8rem; color: #888; }
 #tour-skip::before { content: "\2716"; color: #d12b2b; margin-right: 6px; font-weight: 700; }
 #tour-next { background: var(--chip); border-color: #dccfae; font-weight: 700; }
 #tour-next::after { content: "\2192"; margin-left: 6px; }
@@ -750,3 +753,10 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
 .hall-demo-btn::before { content: "\1F3C6"; margin-right: 6px; }
 .hall-demo-btn { font-size: 1em; padding: 6px 14px; pointer-events: none; }
 .hall-demo-btn.pop { animation: dot-pop .8s ease-out; }
+
+@media (max-width: 600px) {
+  .tour-bubble { padding: 12px 14px 10px; font-size: .92rem; }
+  .tour-bubble p { margin-bottom: 10px; }
+  .tour-foot { flex-wrap: wrap; }
+}
+#tour-back::before { content: "\2190"; margin-right: 6px; }

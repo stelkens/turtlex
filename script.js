@@ -12,6 +12,37 @@ const TOPIC_MAX = 15;                      // and holds at most this many words
 const DEFAULT_TOPIC = "Basic";   // subject for words that have none yet (and the suggestion for the very first words)
 const BACKUP_VERSION = 2;                  // format number of the backup file (2 = words have ids, progress is by id)
 const TOUR_KEY = "wocable-tour-done";      // set when the tour was seen or skipped
+// ---- the tour works in a practice space ----
+// While the tour runs, your real data is copied to TOUR_BACKUP_KEY and the app starts empty.
+// When the tour ends (or the tab was closed during the tour) the real data is put back, so it is never lost.
+const TOUR_BACKUP_KEY = "wocable-tour-backup";
+const TOUR_RUN_KEY = "wocable-tour-run";   // sessionStorage: the tour is running in this tab (value = step)
+function tourRunIndex() {
+  try { const v = sessionStorage.getItem(TOUR_RUN_KEY); return v === null ? null : Number(v) || 0; } catch (err) { return null; }
+}
+function realKeys() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("wocable-") && k !== TOUR_KEY && k !== TOUR_BACKUP_KEY) keys.push(k);
+  }
+  return keys;
+}
+// Puts the real data back. After a first visit (no words before) the languages chosen in the tour are kept.
+function leaveSandbox() {
+  const raw = localStorage.getItem(TOUR_BACKUP_KEY);
+  if (raw === null) return;
+  let snap;
+  try { snap = JSON.parse(raw); } catch (err) { return; }   // broken backup: touch nothing
+  const hadWords = snap["wocable-words"] && snap["wocable-words"] !== "[]";
+  const chosen = localStorage.getItem("wocable-settings");
+  Object.keys(snap).forEach((k) => { if (snap[k] !== null) localStorage.setItem(k, snap[k]); });
+  realKeys().forEach((k) => { if (!(k in snap)) localStorage.removeItem(k); });
+  if (!hadWords && chosen !== null) localStorage.setItem("wocable-settings", chosen);
+  localStorage.removeItem(TOUR_BACKUP_KEY);
+}
+// closed tab during the tour: the next visit starts with the real data again
+if (localStorage.getItem(TOUR_BACKUP_KEY) !== null && tourRunIndex() === null) leaveSandbox();
 // true when nothing was ever saved in this browser: the guided tour starts by itself then
 const isFirstVisit = localStorage.getItem(WORDS_KEY) === null &&
   localStorage.getItem(SAVE_KEY) === null && localStorage.getItem(OLD_VOCAB_KEY) === null;
@@ -3461,116 +3492,309 @@ document.querySelector("#settings-save").addEventListener("click", () => {
 });
 
 //---------- guided tour ----------
-// A short tour for new users: every step darkens the page, leaves a hole around one element and shows a bubble with the text.
-// It starts by itself on the first visit, and the "?" button at the top right starts it again.
-// Steps with page: "map" switch to the map first.
+// The tour runs in a practice space (see the top of this file): the page is dimmed, one element is lit up and a bubble explains it.
+// Many steps wait until you really click the lit-up button. Everything else is blocked while a step waits.
+// Dialogs are in the "top layer", so the bubble moves into the open dialog of the step.
+const $t = (sel) => document.querySelector(sel);
+
+// example words for the tour: the same 10 things in a few languages (5 per subject)
+const TOUR_WORDS = {
+  en: ["dog", "cat", "bird", "fish", "horse", "bread", "water", "milk", "apple", "rice"],
+  de: ["Hund", "Katze", "Vogel", "Fisch", "Pferd", "Brot", "Wasser", "Milch", "Apfel", "Reis"],
+  es: ["perro", "gato", "ave", "pez", "caballo", "pan", "agua", "leche", "manzana", "arroz"],
+  fr: ["chien", "chat", "oiseau", "poisson", "cheval", "pain", "eau", "lait", "pomme", "riz"],
+  it: ["cane", "gatto", "uccello", "pesce", "cavallo", "pane", "acqua", "latte", "mela", "riso"]
+};
+const TOUR_SUBJECTS = ["Animals", "Food"];
+// examples exist only when both languages are in the table
+function tourHasExamples() {
+  const h = settings.hintLang, t = settings.targetLang;
+  return !!(TOUR_WORDS[h] && TOUR_WORDS[t] && h !== t);
+}
+// fills the Add Vocabulary window with example words (set 0 = animals, set 1 = food)
+function tourInsertExamples(set) {
+  const h = settings.hintLang, t = settings.targetLang;
+  const lines = [];
+  for (let i = set * 5; i < set * 5 + 5; i++) lines.push(TOUR_WORDS[h][i] + " ; " + TOUR_WORDS[t][i]);
+  const topic = $t("#vocab-topic"), text = $t("#vocab-text");
+  topic.value = TOUR_SUBJECTS[set];
+  text.value = lines.join("\n");
+  topic.dispatchEvent(new Event("input", { bubbles: true }));
+  text.dispatchEvent(new Event("input", { bubbles: true }));
+  $t("#vocab-save").focus();
+}
+// a step ends when a dialog was opened (and later closed)
+function dialogOpened(sel) { return () => $t(sel).open; }
+function dialogClosed(sel) {
+  return function () { const d = $t(sel); if (d.open) this.seen = true; return (!!this.seen || !!this.sawClose) && !d.open; };
+}
+
+// Step fields: target = lit-up element; dialog = the window this step is about (the bubble sits inside it);
+// opener = button that opens that window (lit up if the window was closed); allow = what can be clicked;
+// next = show the Next button; until = the step ends by itself when this returns true; quiet = bubble hides while the dialog is open.
 const tourSteps = [
-  { target: null, page: "game", title: "Welcome to Wocable!",
-    text: "This quick tour shows how everything works. It takes about a minute." },
-  { target: "#game", page: "game", title: "Practice",
-    text: "You see a word and type its translation. You have 3 tries, and upper/lower case counts. The Keyboard button shows an on-screen keyboard for your answer language. Colors: green = right letter in the right place, yellow = letter is in the word but elsewhere, gray = not in the word." },
-  { target: "#boxView", page: "game", title: "Boxes",
-    text: "Your words live in boxes 0 to 8. Right on the first try: +2 boxes. Right in 2 or 3 tries: +1. Wrong: -2. Words in low boxes come up more often. Box 0 holds new words that are not learned yet." },
-  { target: "#open-vocab", page: "game", title: "Add Vocabulary",
-    text: "Add your own words here: one pair per line, like \"Haus ; house\" (separate with ; or a Tab). Choose a subject. A subject holds 5 to 15 words." },
-  { target: "#open-new", page: "game", title: "New words",
-    text: "Learn 5 new words at a time in four short exercises: read, connect, write, test. The button is locked when there are no new words, or when box 1 already has 25 words or more. Practice first, then add new ones." },
-  { target: "#open-list", page: "game", title: "Show all words",
-    text: "See every word with its box. Sort, search, edit or delete words. With your first silver word the Hall of Brain button appears here: all your silver and gold word pairs in one place." },
-  { target: "#map", page: "map", title: "Overview (the map)",
-    text: "Every circle is a subject. Red = locked, green = new words waiting, violet = nothing new left. A circle opens when all words of the subject above are in box 1 or higher. Click a green circle to learn its words. When words reach box 8 the circle fills with silver, and with gold when the reverse card gets there too." },
-  { target: "#open-backup", page: "game", title: "Import / Export",
-    text: "Your words and progress are saved only in this browser. Export a backup from time to time. Import brings it back, for example on another device." },
-  { target: "#open-settings", page: "game", title: "Settings",
-    text: "Choose the languages of your word list, for example Arabic answers. This sets the writing direction and the on-screen keyboard. One word list has one pair of languages." },
-  { target: null, page: "game", title: "That's it!",
-    text: "Have fun learning. Press the ? at the top right to see this tour again." }
+  { target: null, page: "map", next: true, title: "Welcome to Wocable!",
+    text: "This tour shows how everything works, and you try it with example words. Your own words and progress stay untouched and are back when the tour is over." },
+  { target: "#open-settings", page: "map", allow: ["#open-settings"], until: dialogOpened("#settings-dialog"), title: "Settings",
+    text: "First choose your languages. Click the gear button." },
+  { dialog: "#settings-dialog", opener: "#open-settings", allow: ["#settings-dialog", "#open-settings"], next: true, until: dialogClosed("#settings-dialog"), skipNext: true, title: "Your languages",
+    text: "The hint language is the language you already know. It is shown on the left. The answer language is the language you want to learn. Choose them in the window, then press Next." },
+  { dialog: "#settings-dialog", opener: "#open-settings", allow: ["#settings-dialog", "#open-settings"], until: dialogClosed("#settings-dialog"), spot: "#settings-save", title: "Your languages",
+    text: "Now press Save." },
+  { target: "#open-vocab", page: "map", allow: ["#open-vocab"], until: dialogOpened("#vocab-dialog"), title: "Add Vocabulary",
+    text: "Now add your first words. Click Add Vocabulary." },
+  { dialog: "#vocab-dialog", opener: "#open-vocab", allow: ["#vocab-dialog", "#open-vocab"], until: () => words.length >= 5, title: "Your first subject",
+    text: () => "A subject is a group of 5 to 15 words, and every subject becomes a new waypoint on the map. Write one pair per line: the first word is in the language you know, the second in the language you learn. " +
+      (tourHasExamples() ? "Insert the example words, or type 5 or more pairs of your own. Then press Add."
+                         : "There are no example words for your language pair, so type 5 or more pairs of your own. Then press Add."),
+    extra: { label: "Insert example words", run: () => tourInsertExamples(0), available: tourHasExamples } },
+  { target: "#open-vocab", page: "map", allow: ["#open-vocab"], until: dialogOpened("#vocab-dialog"), title: "A second subject",
+    text: "Add one more subject so the map grows. Click Add Vocabulary again." },
+  { dialog: "#vocab-dialog", opener: "#open-vocab", allow: ["#vocab-dialog", "#open-vocab"], until: () => words.length >= 10, title: "Another 5 words",
+    text: () => "Another 5 words, in a new subject. " +
+      (tourHasExamples() ? "Insert the example words, or type 5 or more pairs of your own, and press Add."
+                         : "Type 5 or more pairs of your own and press Add."),
+    extra: { label: "Insert example words", run: () => tourInsertExamples(1), available: tourHasExamples } },
+  { target: "#map-wrap", page: "map", next: true, title: "The Overview",
+    text: "This is the Overview. Every circle is a subject and the turtle walks along the path. Red circles are locked, green ones have new words waiting, violet ones have nothing new left. Click a circle to see its words." },
+  { target: "#open-new", page: "map", allow: ["#open-new"], until: dialogOpened("#new-dialog"), title: "New words",
+    text: "New words must be learned once before you can practice them. Click New words. A short session with four exercises follows, and the tour waits for you." },
+  { dialog: "#new-dialog", quiet: true, until: dialogClosed("#new-dialog"), title: "", text: "" },
+  { target: "#open-map", page: "map", allow: ["#open-map"], until: () => !$t("#game").hidden, title: "Practice",
+    text: "Words you have learned come back in Practice. Click Practice." },
+  { target: "#game", page: "game", next: true, allow: ["#game"], until: function () {
+      const now = JSON.stringify(progress);
+      if (this.start === undefined) this.start = now;
+      return now !== this.start; },
+    title: "Translate the word",
+    text: "Type the translation. You have 3 tries and upper/lower case counts. Green = right letter in the right place, yellow = the letter is in the word but elsewhere, gray = not in the word. Answer one word." },
+  { target: "#boxView", page: "game", allow: ["#boxView"], until: dialogOpened("#box-dialog"), title: "The boxes",
+    text: "Your words live in boxes. Click one to see what is inside." },
+  { dialog: "#box-dialog", opener: "#boxView", allow: ["#box-dialog", "#boxView"], next: true, until: dialogClosed("#box-dialog"), skipNext: true, title: "Box 0 to 8",
+    text: "Box 0 holds new words that are not in your pool yet. Box 1 holds the easy words that come up often. The higher the box, the rarer the word, up to Box 8. Right on the first try: +2 boxes. Right on the 2nd or 3rd try: +1. Wrong: -2. Then press Next." },
+  { dialog: "#box-dialog", opener: "#boxView", allow: ["#box-dialog", "#boxView"], until: dialogClosed("#box-dialog"), spot: "#box-close", title: "Box 0 to 8",
+    text: "Close the window of this box to continue the tour." },
+  { target: "#open-list", page: "game", allow: ["#open-list"], until: dialogOpened("#list-dialog"), title: "Show all words",
+    text: "Click Show all words." },
+  { dialog: "#list-dialog", opener: "#open-list", allow: ["#list-dialog", "#open-list"], until: dialogClosed("#list-dialog"), spot: "#list-close", title: "All your words",
+    text: "Here you see every word with its box. You can search, sort, edit and delete words. Close the window of All words to continue the tour." },
+  { target: "#open-backup", page: "game", allow: ["#open-backup"], until: dialogOpened("#backup-dialog"), title: "Import / Export",
+    text: "Last stop: click Import / Export." },
+  { dialog: "#backup-dialog", opener: "#open-backup", allow: ["#backup-dialog", "#open-backup"], until: dialogClosed("#backup-dialog"), spot: "#backup-close", title: "Keep your words safe",
+    text: "Everything is saved only in this browser on this device. Use Export from time to time to save a file with all your words and progress. Import brings them back, for example on another device. Close the window of Import / Export to continue the tour." },
+  { target: null, page: "map", next: true, title: "That's it!",
+    text: "The example words are removed now and your own words are back. Press the ? button at the top right to see this tour again." }
 ];
 let tourIndex = -1;   // -1 = tour is not running
-const tourEl = document.querySelector("#tour");
+let tourTimer = null;
+const tourEl = $t("#tour");
 
+// Opening the tour: copy the real data away, start empty and reload (the tour continues after the reload).
 function startTour() {
-  tourIndex = 0;
-  tourEl.hidden = false;
-  renderTourStep();
-  document.querySelector("#tour-next").focus();
+  if (tourIndex >= 0 || tourRunIndex() !== null) return;
+  const snap = {};
+  realKeys().forEach((k) => { snap[k] = localStorage.getItem(k); });
+  const raw = JSON.stringify(snap);
+  try {
+    localStorage.setItem(TOUR_BACKUP_KEY, raw);
+    if (localStorage.getItem(TOUR_BACKUP_KEY) !== raw) throw new Error("backup failed");   // not saved: change nothing
+  } catch (err) {
+    toast("The tour could not start (the browser did not allow saving a backup).", 6000);
+    return;
+  }
+  realKeys().forEach((k) => localStorage.removeItem(k));
+  localStorage.setItem("wocable-schema", "2");
+  localStorage.setItem("wocable-box0-migrated", "1");
+  try { sessionStorage.setItem(TOUR_RUN_KEY, "0"); } catch (err) { /* ignore */ }
+  location.reload();
 }
-
+// After the reload: show the tour from the saved step on.
+function resumeTour(index) {
+  tourIndex = Math.min(index, tourSteps.length - 1);
+  tourEl.hidden = false;
+  enterStep();
+  tourTimer = setInterval(tourTick, 200);
+}
+// Ends the tour (done or skipped): the real data comes back and the page reloads.
 function endTour() {
   tourIndex = -1;
+  tourPadFor(null, 0);
+  clearInterval(tourTimer);
   tourEl.hidden = true;
+  try { sessionStorage.removeItem(TOUR_RUN_KEY); } catch (err) { /* ignore */ }
+  leaveSandbox();
   localStorage.setItem(TOUR_KEY, "1");
-  showPage("game");
-  window.scrollTo(0, 0);
+  location.reload();
 }
 
-// Shows the current step: switches the page, puts the hole around the target and the bubble next to it.
-function renderTourStep() {
-  const step = tourSteps[tourIndex];
-  showPage(step.page);
-  document.querySelector("#tour-title").textContent = step.title;
-  document.querySelector("#tour-text").textContent = step.text;
-  document.querySelector("#tour-count").textContent = (tourIndex + 1) + " / " + tourSteps.length;
-  document.querySelector("#tour-back").disabled = tourIndex === 0;
-  const last = tourIndex === tourSteps.length - 1;
-  document.querySelector("#tour-next").textContent = last ? "Done" : "Next";
-  document.querySelector("#tour-next").classList.toggle("last", last);
-
-  const target = step.target ? document.querySelector(step.target) : null;
-  tourEl.classList.toggle("no-target", !target);
-  if (target) target.scrollIntoView({ block: "center" });
-  // wait one frame so scrolling and page switch are done before measuring
-  requestAnimationFrame(positionTour);
+function currentDialog() {
+  const open = document.querySelectorAll("dialog[open]");
+  return open.length ? open[open.length - 1] : null;
 }
-
-function positionTour() {
+function tourAdvance(by) {
+  tourIndex += typeof by === "number" ? by : 1;
+  if (tourIndex >= tourSteps.length) endTour();
+  else enterStep();
+}
+// Back: the open window is closed (nothing is added) and the step before is shown again; it ends with Next.
+function tourBack() {
+  if (tourIndex <= 0) return;
+  const here = tourSteps[tourIndex], before = tourSteps[tourIndex - 1];
+  if (!(here.dialog && before.dialog === here.dialog)) document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  tourIndex--;
+  enterStep(true);
+}
+function tourTick() {
   if (tourIndex < 0) return;
   const step = tourSteps[tourIndex];
-  const bubble = document.querySelector(".tour-bubble");
-  const hole = document.querySelector(".tour-hole");
-  const target = step.target ? document.querySelector(step.target) : null;
-  const w = bubble.offsetWidth, h = bubble.offsetHeight;
+  if (!step.manual && step.until && step.until()) { tourAdvance(step.skipNext ? 2 : 1); return; }   // skipNext: the window was closed early, so the "close it" step is not needed
+  placeTour();
+}
 
-  if (!target) {   // no target: bubble in the middle of the screen
+// A new step: remember it, switch the page, write the texts and show/hide the buttons.
+function enterStep(manual) {
+  const step = tourSteps[tourIndex];
+  step.manual = !!manual;   // a step reached with "Back" ends with "Next", not by itself
+  try { sessionStorage.setItem(TOUR_RUN_KEY, String(tourIndex)); } catch (err) { /* ignore */ }
+  step.seen = !!(step.dialog && $t(step.dialog).open);   // the window was opened by the step before
+  step.sawClose = false;
+  step.start = undefined;
+  if (step.page && !currentDialog()) showPage(step.page);
+  $t("#tour-title").textContent = step.title || "";
+  $t("#tour-text").textContent = typeof step.text === "function" ? step.text() : (step.text || "");
+  const last = tourIndex === tourSteps.length - 1;
+  const nextBtn = $t("#tour-next");
+  nextBtn.hidden = !(step.next || step.manual);   // after "Back" a step is shown with a Next button
+  nextBtn.textContent = last ? "Done" : "Next";
+  const extra = $t("#tour-extra");
+  extra.hidden = !(step.extra && (!step.extra.available || step.extra.available()));
+  if (step.extra) extra.textContent = step.extra.label;
+  tourEl.classList.toggle("waiting", !step.next);
+  $t("#tour-back").hidden = tourIndex === 0;
+  const target = step.target ? $t(step.target) : null;
+  if (target && !step.dialog) target.scrollIntoView({ block: "nearest" });
+  placeTour();
+  if (!nextBtn.hidden) nextBtn.focus();
+  else if (!extra.hidden) extra.focus();
+}
+
+// Extra room at the bottom of a window while the bubble sits over it (phone). Removed again when the step is over.
+let tourPadded = null;
+function tourPadFor(dialog, px) {
+  if (tourPadded && tourPadded !== dialog) { tourPadded.style.paddingBottom = ""; tourPadded = null; }
+  if (dialog) {
+    const fresh = tourPadded !== dialog;
+    dialog.style.paddingBottom = px + "px";
+    tourPadded = dialog;
+    if (fresh) requestAnimationFrame(() => { dialog.scrollTop = dialog.scrollHeight; });   // the buttons of the window show up above the bubble
+  }
+}
+// Puts the bubble into the open dialog of the step (or the page) and the light hole around the target.
+function placeTour() {
+  if (tourIndex < 0) return;
+  const step = tourSteps[tourIndex];
+  const dlg = currentDialog();
+  const expected = step.dialog ? $t(step.dialog) : null;
+  const expectedOpen = !!(expected && expected.open);
+  // another window (a peek window, say) is open, or this step lets you work alone: the bubble waits
+  const paused = step.quiet ? !!dlg : !!(dlg && dlg !== expected);
+  tourEl.hidden = paused;
+  if (paused) { tourPadFor(null, 0); return; }
+  const host = expectedOpen ? expected : document.body;
+  if (tourEl.parentNode !== host) {
+    const hadFocus = tourEl.contains(document.activeElement);
+    host.appendChild(tourEl);
+    if (hadFocus) (!$t("#tour-next").hidden ? $t("#tour-next") : $t("#tour-extra")).focus();
+  }
+  const sel = step.dialog ? (expectedOpen ? (step.spot || step.dialog) : step.opener) : step.target;
+  const target = sel ? $t(sel) : null;
+  const r = target ? target.getBoundingClientRect() : null;
+  const hasTarget = !!(r && r.width > 0 && r.height > 0);
+  // a window that fills the whole screen (Add Vocabulary, All words): no dim layer and no hole, the bubble goes to a corner
+  const fullScreen = hasTarget && expectedOpen && !step.spot && r.width >= innerWidth - 4 && r.height >= innerHeight - 4;
+  tourEl.classList.toggle("no-target", !hasTarget || fullScreen);
+  tourEl.classList.toggle("bare", fullScreen);
+  const bubble = $t(".tour-bubble");
+  const hole = $t(".tour-hole");
+  const w = bubble.offsetWidth, h = bubble.offsetHeight;
+  if (!hasTarget) {   // no target: bubble in the middle of the screen
+    tourPadFor(null, 0);
     bubble.style.left = Math.max(8, (innerWidth - w) / 2) + "px";
     bubble.style.top = Math.max(8, (innerHeight - h) / 2) + "px";
     return;
   }
-  const r = target.getBoundingClientRect();
   const pad = 6;
+  if (fullScreen && innerWidth > 600) {
+    tourPadFor(null, 0);
+    bubble.style.left = (innerWidth - w - 8) + "px";
+    bubble.style.top = "8px";
+    return;
+  }
+  // phone: the bubble sits at the bottom of the screen and the window gets room under its content, so nothing is covered
+  const phoneDialog = expectedOpen && innerWidth <= 600;
+  tourPadFor(phoneDialog ? expected : null, h + 24);
   hole.style.left = (r.left - pad) + "px";
   hole.style.top = (r.top - pad) + "px";
   hole.style.width = (r.width + 2 * pad) + "px";
   hole.style.height = (r.height + 2 * pad) + "px";
-
-  // bubble below the target, or above if there is no room, or at the bottom of the screen
-  let top = r.bottom + pad + 12;
-  if (top + h > innerHeight - 8) top = r.top - pad - 12 - h;
-  if (top < 8) top = innerHeight - h - 8;
-  bubble.style.top = top + "px";
+  // a window that does not fill the screen: the bubble sits beside it when there is room, so the window stays readable
+  if (expectedOpen && innerWidth > 600 && !fullScreen) {
+    const dr = expected.getBoundingClientRect();
+    const place = (left) => { bubble.style.left = left + "px"; bubble.style.top = Math.max(8, Math.min(dr.top, innerHeight - h - 8)) + "px"; };
+    const slack = 40;   // may cover a little of the window's edge
+    if (dr.right + 16 + w - slack <= innerWidth) { place(Math.min(dr.right + 16, innerWidth - w - 8)); return; }
+    if (dr.left - 16 - w + slack >= 0) { place(Math.max(8, dr.left - 16 - w)); return; }
+  }
+  // bubble below the target, or above it; if neither fits it goes to the side with more room
+  const below = innerHeight - r.bottom - pad - 12, above = r.top - pad - 12;
+  let top;
+  if (phoneDialog) top = innerHeight - h - 8;
+  else if (below >= h) top = r.bottom + pad + 12;
+  else if (above >= h) top = r.top - pad - 12 - h;
+  else top = below >= above ? innerHeight - h - 8 : 8;
+  bubble.style.top = Math.max(8, top) + "px";
   bubble.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + "px";
 }
 
-function tourNext() {
-  if (tourIndex >= tourSteps.length - 1) endTour();
-  else { tourIndex++; renderTourStep(); }
-}
-function tourBack() {
-  if (tourIndex > 0) { tourIndex--; renderTourStep(); }
+// While a step waits, only the lit-up parts can be used. Everything else is blocked.
+function tourBlocks(e) {
+  if (tourIndex < 0 || tourEl.hidden) return;
+  const step = tourSteps[tourIndex];
+  if (step.quiet) return;
+  const t = e.target;
+  if (t instanceof Node) {
+    if (tourEl.contains(t)) return;
+    for (const sel of step.allow || []) {
+      const el = $t(sel);
+      if (el && el.contains(t)) return;
+    }
+  }
+  e.stopPropagation();
+  e.preventDefault();
 }
 
-document.querySelector("#tour-next").addEventListener("click", tourNext);
-document.querySelector("#tour-back").addEventListener("click", tourBack);
-document.querySelector("#tour-skip").addEventListener("click", endTour);
-document.querySelector("#open-help").addEventListener("click", startTour);
-window.addEventListener("resize", positionTour);
-// keyboard: Enter / right arrow = next, left arrow = back, Escape = skip
+$t("#tour-next").addEventListener("click", () => tourAdvance(1));
+$t("#tour-back").addEventListener("click", tourBack);
+// After the first "Next" the tour has really started: leaving it asks first
+function tourSkip() {
+  if (tourIndex >= 1 && !confirm("Do you really want to close the tour? Your own words stay safe, and the ? button starts the tour again.")) return;
+  endTour();
+}
+$t("#tour-skip").addEventListener("click", tourSkip);
+$t("#tour-extra").addEventListener("click", () => { const st = tourSteps[tourIndex]; if (st && st.extra) st.extra.run(); });
+$t("#open-help").addEventListener("click", startTour);
+window.addEventListener("resize", placeTour);
+// a window of the step was closed (also when it happened between two checks)
+document.addEventListener("close", (e) => {
+  const st = tourSteps[tourIndex];
+  if (st && st.dialog && e.target instanceof Element && e.target.matches(st.dialog)) st.sawClose = true;
+}, true);
+// Escape skips the tour, but only when no window is open (inside a window it closes the window)
 document.addEventListener("keydown", (e) => {
-  if (tourIndex < 0) return;
-  if (e.key === "Escape") { e.preventDefault(); endTour(); }
-  else if (e.key === "ArrowRight") { e.preventDefault(); tourNext(); }
-  else if (e.key === "ArrowLeft") { e.preventDefault(); tourBack(); }
-});
+  if (tourIndex >= 0 && e.key === "Escape" && !currentDialog()) { e.preventDefault(); e.stopPropagation(); tourSkip(); }
+}, true);
+["click", "mousedown", "pointerdown", "touchstart", "keydown", "keyup", "keypress", "dblclick", "contextmenu"]
+  .forEach((type) => document.addEventListener(type, tourBlocks, true));
 
 //---------- start ----------
 // Order matters: load the saved words first, give them topics, convert old progress to the box 0 system,
@@ -3619,4 +3843,6 @@ updateView();
 newGame();
 showPage("map");   // the Overview (the map) is the home screen; the "Practice" button leads to the game
 mapReady = true;
-if (isFirstVisit && !localStorage.getItem(TOUR_KEY)) startTour();   // new users get the tour once
+// the tour continues after its reload; new users get the tour once
+if (tourRunIndex() !== null) resumeTour(tourRunIndex());
+else if (isFirstVisit && !localStorage.getItem(TOUR_KEY)) startTour();
