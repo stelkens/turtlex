@@ -116,17 +116,3 @@ Make a backup from time to time! Every visitor has their own words and progress,
 There are no accounts, no cookies and no server that stores your words. See `datenschutz.html` (privacy policy, German) and `impressum.html` (legal notice, German).
 
 The page counts visits with [GoatCounter](https://www.goatcounter.com) using only a tiny counting image (no script, no cookies). Your words and your progress are never sent anywhere. Visitors can switch the counting off with a button on the privacy page.
-
-## For developers
-
-Plain HTML, CSS and JavaScript, no build step. Open `index.html` in a browser or serve the folder with any static server (for example `python3 -m http.server`). It is hosted on GitHub Pages.
-
-**Updating the page:** the files are loaded as `style.css?v=1` and `script.js?v=1` in `index.html`. Raise the number with every update of these files, so browsers load the new version instead of an old cached copy.
-
-| File | Content |
-| --- | --- |
-| `index.html` | Page structure and all windows |
-| `style.css` | Design |
-| `script.js` | All logic (boxes, subjects, new-words session, map, silver and gold, keyboard, tour, backup) |
-| `datenschutz.html` | Privacy policy (German) |
-| `impressum.html` | Legal notice (German) |
