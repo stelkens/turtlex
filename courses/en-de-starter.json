@@ -1,0 +1,114 @@
+{
+  "format": "turtlex-course",
+  "version": 1,
+  "id": "en-de-starter",
+  "title": "English → German: Starter (free)",
+  "description": "A free taste of turtlex: greetings, pronouns, your first verbs and the verb sein.",
+  "hintLang": "en",
+  "targetLang": "de",
+  "level": "A1",
+  "author": "turtlex",
+  "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/",
+  "subjects": [
+    {
+      "name": "🐢A1.1 Greetings",
+      "words": [
+        { "hint": "hello", "answer": "hallo" },
+        { "hint": "hello (fl)", "answer": "guten Tag" },
+        { "hint": "good morning", "answer": "guten Morgen" },
+        { "hint": "good evening", "answer": "guten Abend" },
+        { "hint": "good night", "answer": "gute Nacht" },
+        { "hint": "bye", "answer": "tschüss" },
+        { "hint": "goodbye (fl)", "answer": "auf Wiedersehen" },
+        { "hint": "see you soon", "answer": "bis bald" },
+        { "hint": "thank you", "answer": "danke" },
+        { "hint": "please", "answer": "bitte" },
+        { "hint": "you're welcome", "answer": "gern geschehen" },
+        { "hint": "excuse me", "answer": "Entschuldigung" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Grammar: du and Sie",
+      "text": [
+        "German has different words for 'you'. The choice is about politeness.",
+        "*du*: one person you know well, like friends, family or children.",
+        "*ihr*: several of these people.",
+        "*Sie*: the polite form, for one or more people you don't know well, for example at work, in shops or at an office. *Sie* always starts with a capital S.",
+        "If you are not sure and you want to be polite, use *Sie*.",
+        "Abbreviations in the hints: infl = informal (*du*, *ihr*), fl = formal (*Sie*), sg. = singular (one person), pl. = plural (several people)."
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Grammar: Gender-neutral",
+      "text": [
+        "turtlex tries to include gender-neutral language.",
+        "There are many different versions, and like all language they keep changing. We use common forms, but you may meet others.",
+        "A common way is the underscore: *die Schüler_in* (pupil).",
+        "Another way is a neutral form, for example *die Studierenden* (students).",
+        "*dey* is one suggestion for a gender-neutral pronoun. It works like *er* and *sie*: *dey ist*, *dey hat*.",
+        "Abbreviations in the hints: gn = gender-neutral, f = female, m = male."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Pronouns",
+      "words": [
+        { "hint": "I", "answer": "ich" },
+        { "hint": "you (sg., infl)", "answer": "du" },
+        { "hint": "he", "answer": "er" },
+        { "hint": "she", "answer": "sie" },
+        { "hint": "it", "answer": "es" },
+        { "hint": "they (sg., gn)", "answer": "dey" },
+        { "hint": "we", "answer": "wir" },
+        { "hint": "you (pl., infl)", "answer": "ihr" },
+        { "hint": "they (pl.)", "answer": "sie" },
+        { "hint": "you (sg./pl., fl)", "answer": "Sie" }
+      ]
+    },
+    {
+      "name": "🐢A1.1 Verbs 1",
+      "words": [
+        { "hint": "to be", "answer": "sein" },
+        { "hint": "to have", "answer": "haben" },
+        { "hint": "to go", "answer": "gehen" },
+        { "hint": "to come", "answer": "kommen" },
+        { "hint": "to eat", "answer": "essen" },
+        { "hint": "to drink", "answer": "trinken" },
+        { "hint": "to speak", "answer": "sprechen" },
+        { "hint": "to live (in a place)", "answer": "wohnen" },
+        { "hint": "to make", "answer": "machen" },
+        { "hint": "to see", "answer": "sehen" },
+        { "hint": "to read", "answer": "lesen" },
+        { "hint": "to write", "answer": "schreiben" },
+        { "hint": "to learn", "answer": "lernen" },
+        { "hint": "to be called", "answer": "heißen" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Grammar: Verb endings",
+      "text": [
+        "German verbs change their ending depending on who does something.",
+        "The basic form you find in a dictionary is called the infinitive, for example *sein* (to be) or *haben* (to have).",
+        "*sein* is irregular, so it is best learned by heart.",
+        "Many other verbs follow a fixed pattern, which you will learn soon."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Verb: sein",
+      "words": [
+        { "hint": "I am", "answer": "ich bin" },
+        { "hint": "you are (sg., infl)", "answer": "du bist" },
+        { "hint": "he is", "answer": "er ist" },
+        { "hint": "she is", "answer": "sie ist" },
+        { "hint": "it is", "answer": "es ist" },
+        { "hint": "they are (sg., gn)", "answer": "dey ist" },
+        { "hint": "we are", "answer": "wir sind" },
+        { "hint": "you are (pl., infl)", "answer": "ihr seid" },
+        { "hint": "they are (pl.)", "answer": "sie sind" },
+        { "hint": "you are (sg./pl., fl)", "answer": "Sie sind" }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- small icon in the browser tab: a green letter tile -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%233a3a3c'/%3E%3Crect x='8' y='8' width='48' height='48' rx='8' fill='%2386e08a'/%3E%3Ctext x='32' y='47' font-size='38' font-weight='800' text-anchor='middle' font-family='Arial' fill='black'%3ET%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 
 <body>
@@ -124,7 +124,11 @@
 
   <!-- add vocabulary -->
   <dialog id="vocab-dialog">
-    <div class="logo" role="img" aria-label="Turtlex"></div>
+    <!-- logo left, the button for a whole course (many subjects and grammar texts) right -->
+    <div class="dialog-head">
+      <div class="logo" role="img" aria-label="Turtlex"></div>
+      <button type="button" id="open-course">Add a course</button>
+    </div>
     <h3>Add Vocabulary</h3>
     <div>
       <div class="topic-combo"><label>Subject <input id="vocab-topic" placeholder="e.g. Body1" autocomplete="off"></label>
@@ -136,11 +140,12 @@
     <p class="vocab-head">hint ; answer</p>
     <!-- the gray examples are the placeholder: they disappear when the field gets the focus -->
     <textarea id="vocab-text" rows="12" cols="40" placeholder="Examples (for learning German):&#10;dog ; Hund&#10;cat [Tab] Katze&#10;&#128045; [Tab] Maus"></textarea>
-    <p id="vocab-msg"></p>
-    <div class="actions">
+    <!-- directly under the field: Cancel left, the keyboard button (set by the script) in the middle, Add right -->
+    <div class="actions" id="vocab-bar">
       <button id="vocab-cancel">Cancel</button>
       <button id="vocab-save">Add</button>
     </div>
+    <p id="vocab-msg"></p>
   </dialog>
 
   <!-- all words -->
@@ -168,16 +173,17 @@
 
     <div class="list-scroll">
       <table id="list-table"></table>
+      <!-- the buttons follow the last entry -->
+      <div class="list-actions">
+        <button id="list-close">Close</button>
+        <button id="list-cancel" hidden>Cancel</button>
+        <button id="list-edit">Edit</button>
+        <button id="list-delete">Delete</button>
+        <button id="list-delete-confirm" hidden>Delete selected (0)</button>
+        <button id="list-save" hidden>Save all</button>
+      </div>
     </div>
 
-    <div class="list-actions">
-      <button id="list-close">Close</button>
-      <button id="list-cancel" hidden>Cancel</button>
-      <button id="list-edit">Edit</button>
-      <button id="list-delete">Delete</button>
-      <button id="list-delete-confirm" hidden>Delete selected (0)</button>
-      <button id="list-save" hidden>Save all</button>
-    </div>
   </dialog>
 
   <!-- new words session (stage 1-4) -->
@@ -241,6 +247,48 @@
     </div>
   </dialog>
 
+  <!-- add a course: the list of courses of this site, or your own course file -->
+  <dialog id="course-dialog">
+    <h3>Add course</h3>
+    <p>A course adds subjects and grammar points to your list. Your words and progress stay as they are.</p>
+    <div id="course-list"><p class="settings-note">Loading the courses ...</p></div>
+    <h4>Your own course file</h4>
+    <input type="file" id="course-file" accept=".json,application/json">
+    <textarea id="course-text" rows="3" placeholder="... or paste the course text here"></textarea>
+    <p id="course-msg" role="status"></p>
+    <div class="actions">
+      <button id="course-close">Close</button>
+      <div class="actions-right">
+        <button id="course-from-text">Add from text</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- the course has another language pair than your list: start a new list -->
+  <dialog id="course-switch-dialog">
+    <h3>Another language pair</h3>
+    <p id="course-switch-text"></p>
+    <label class="check-row" id="course-first-row">
+      <input type="checkbox" id="course-first">
+      <span>Save a backup file of my current list first (untick it if you already have one)</span>
+    </label>
+    <div class="actions">
+      <button id="course-switch-cancel">Cancel</button>
+      <div class="actions-right">
+        <button id="course-switch-ok">Start new list</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- what the course added -->
+  <dialog id="course-done-dialog">
+    <h3 id="course-done-title">Course added</h3>
+    <div id="course-done-body"></div>
+    <div class="actions">
+      <button id="course-done-close">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="backup-dialog">
     <h3>Import / Export</h3>
     <p>Export creates a text with all your words and progress. Import replaces everything with a backup.</p>
@@ -277,10 +325,10 @@
     </div>
   </div>
 
-  <!-- legal links (Datenschutz, Impressum): taken out until the two pages are checked. Put back: <p id="legal"><a href="datenschutz.html">Datenschutz</a> &middot; <a href="impressum.html">Impressum</a></p> -->
+  <p id="legal"><a href="datenschutz.html">Datenschutz</a> &middot; <a href="impressum.html">Impressum</a></p>
 
   <!-- the number after ?v= makes the browser load a new version: raise it with every update of these files -->
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
   <!-- visitor statistics (GoatCounter): only a counting pixel, no script, no cookies. Visitors can switch it off on the privacy page (key wocable-no-stats). -->
   <script>
     try {

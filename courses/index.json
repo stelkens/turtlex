@@ -1,0 +1,27 @@
+{
+ "version": 1,
+ "courses": [
+  {
+   "file": "en-de-starter.json",
+   "id": "en-de-starter",
+   "title": "English → German: Starter (free)",
+   "description": "A free taste of turtlex: greetings, pronouns, your first verbs and the verb sein.",
+   "hintLang": "en",
+   "targetLang": "de",
+   "level": "A1",
+   "author": "turtlex",
+   "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/"
+  },
+  {
+   "file": "de-fi-starter.json",
+   "id": "de-fi-starter",
+   "title": "German → Finnish: Starter (free)",
+   "description": "A free taste of turtlex: greetings, pronouns, your first verbs, olla and how Finnish is really spoken.",
+   "hintLang": "de",
+   "targetLang": "fi",
+   "level": "A1",
+   "author": "turtlex",
+   "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/"
+  }
+ ]
+}

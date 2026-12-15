@@ -12,7 +12,7 @@ Open the link in any modern browser, on a PC or on a phone. No sign-up needed. O
 
 ## The tour
 
-The tour darkens the page, lights up one element at a time and waits until you really click it (settings, Add Vocabulary, New words, Practice, boxes, Show all words, Import / Export). You can go back with **Back** and leave with **Skip tour** (it asks first).
+The tour darkens the page, lights up one element at a time and waits until you really click it (settings, Add Vocabulary, New words, Practice, boxes, Show all words, Import / Export). In Add Vocabulary the button **Add a course** is only marked with a small pulsing ring (you do not need it in the tour). You can go back with **Back** and leave with **Skip tour** (it asks first).
 
 The tour runs in a **practice space** with example words: your own words and progress are copied away when it starts and put back exactly as they were when it ends. If you close the tab during the tour, they are restored on your next visit. The example words exist for English, German, Spanish, French and Italian; for other language pairs you type your own words.
 
@@ -50,8 +50,10 @@ cat [Tab] Katze
 - A **subject** groups words (for example "Body" or "Animals"). A subject holds **5 to 15 words**, and a new subject needs at least 5 words in its first chunk. If a subject is full, the overflow goes into the next one automatically ("Basic" becomes "Basic 2" and so on).
 - Only an identical pair (hint **and** answer, upper/lower case ignored) is a duplicate. The same hint or the same answer with a different partner is fine, so you can have `you ; du` and `you ; Sie` in one subject. Emojis work as hints or answers.
 - After **Add** you land on the map, and the turtle shows the new circle.
+- The button **Add a course** (top right of the window) adds a whole course at once, see [Courses](#courses).
+- The buttons **Cancel**, **Keyboard** and **Add** sit directly under the text field, so they stay in reach when the on-screen keyboard is open.
 
-Open **Show all words** to see everything, sort and search it, edit hints, answers and subjects, and delete words. Reverse cards can be edited and deleted too.
+Open **Show all words** to see everything, sort it, search it, filter it by **subject** (drop-down "All subjects"), edit hints, answers and subjects, and delete words. Reverse cards can be edited and deleted too.
 
 ## Learning new words
 
@@ -62,7 +64,7 @@ New words start in box 0. The button **New words** starts a session with up to 5
 3. **Write the word**: type the word; the letters are shown as clickable tiles to help.
 4. **Final test**: like the normal game. Words you get right in at most 3 tries move to box 1. The others repeat stages 3 and 4.
 
-Words that share a hint or an answer are never put into the same session. The button is locked when there are no new words, or when box 1 already has **25 or more** words. Practice first, then add new ones.
+Words that share a hint or an answer are never put into the same session. This check is as strict as the game: `sie` and `Sie` are different words and may appear together. The button is locked when there are no new words, or when box 1 already has **25 or more** words. Practice first, then add new ones.
 
 ## Overview (the map)
 
@@ -71,12 +73,53 @@ The Overview is the start page. Every subject is a circle on a road, with a turt
 - **Red** (locked): the subject above is not finished yet. The turtle cannot go there.
 - **Green**: there are new words waiting. Click it and press **New words** (or Enter).
 - **Dark violet**: nothing new left in this subject.
+- **Blue** (📕 / 📖): a **grammar point**, a short text from a course. It opens like a book: a closed book 📕 means you have not read it yet, an open book 📖 means you have. Long texts are split into pages (Back / Next). Opening a grammar point counts as reading it, and the next circle opens. Foreign words in the text are shown in blue and bold.
 
 The next circle opens when **all words of the subject above are at least in box 1**. Opened circles stay open, and a small event window tells you when something new happens (new path, new circle, silver, gold).
 
-Click a circle and the turtle walks there; a small window next to the circle lists its words: gold first, then silver, then words in practice, then words still waiting (Box 0). Long lists show a **+ more** button. The window does not block anything: you can keep walking with the turtle, and Enter or Esc closes it. The arrow keys (all four) move the turtle from circle to circle. On a long map a small **mini map** on the left shows where you are and lets you jump. On a phone the window is a sheet at the bottom of the screen.
+Click a circle and the turtle walks there; a small window next to the circle lists its words: gold first, then silver, then words in practice, then words still waiting (Box 0). Long lists show a **+ more** button. The window does not block anything: you can keep walking with the turtle, and Enter or Esc closes it. The arrow keys (all four) move the turtle from circle to circle, wherever the keyboard focus is (not while you type in a field or while a window is open). The turtle gets the focus whenever you come back to the Overview or a window closes; a click on the violet background does the same. On a long map a small **mini map** on the left shows where you are and lets you jump. On a phone the window is a sheet at the bottom of the screen.
 
 The **Practice** / **Overview** button at the top switches between game and map; the logo always leads to the Overview (it warns first if you would lose something you have not saved).
+
+## Courses
+
+A **course** is a ready-made list of subjects and grammar points in learning order. Open **Add Vocabulary** and press **Add a course**:
+
+- The window lists the **free starter courses** of this site (with language pair, level, author and license). Press **Add**.
+- A bought or downloaded course is added from a **file** (Choose file) or by pasting its text.
+- A course is **added**, nothing is replaced: new subjects and grammar points follow at the end of your map, in the course order, and everything starts in box 0.
+- **Language pair:** if your list is empty, the languages are set to the ones of the course. If you already have words in another language pair, Turtlex asks first and offers to **start a new list** for the course. A backup file of the old list is saved first (you can untick this, see Import / Export), so you can come back later with Import.
+- **Words you already have** (same hint and answer) are **not duplicated**: if you wrote them yourself, they move into the course subject and keep their box. A subject you emptied this way leaves the map (grammar points stay in place), a subject that became smaller than 5 words can be filled up with Add Vocabulary.
+- **Same subject name:** your own subject is never touched. The subject of the course gets a number, for example "Food (2)".
+- **Starter and full course:** if a full course is built on a starter (`"extends"` in the course file), Turtlex recognizes the starter. Its subjects, grammar points and your progress stay as they are, and only the new parts are added behind it. This also works the other way round: adding the starter to a full course changes nothing.
+- A window at the end shows what was added, moved or kept.
+- A file that is a backup is refused here, and a course file is refused in Import / Export, with a hint where it belongs.
+
+### Course file
+
+A course is a JSON file. Subjects hold 5 to 15 word pairs (`hint` and `answer`). A grammar point has a `text` (a list of paragraphs, `*word*` marks a foreign word):
+
+```json
+{
+  "format": "turtlex-course",
+  "version": 1,
+  "id": "en-de-a1-1",
+  "extends": "en-de-starter",
+  "title": "English → German: A1.1",
+  "description": "...",
+  "hintLang": "en",
+  "targetLang": "de",
+  "level": "A1",
+  "author": "turtlex",
+  "license": "...",
+  "subjects": [
+    { "name": "A1.1 Greetings", "words": [ { "hint": "hello", "answer": "hallo" } ] },
+    { "type": "grammar", "name": "A1.1 Grammar: du and Sie", "text": ["First paragraph.", "*du*: one person."] }
+  ]
+}
+```
+
+The free starters live in the folder `courses/` of this repository. Add a file there and list it in `courses/index.json` to show it in the window. The list needs the page to be served by a web server (GitHub Pages is fine); when the page is opened as a plain file, use **Choose file** instead.
 
 ## Silver and gold
 
@@ -93,7 +136,7 @@ With your first silver word an event window shows the new **🏆 Hall of Brain**
 
 ## Languages, writing direction and keyboard
 
-The gear button (⚙️) at the top right opens the **settings**. Choose the language of the hints (the language you know) and of the answers (the language you learn), and the writing direction (automatic by language, left to right, or right to left). Arabic, Hebrew, Persian, Urdu and some other languages are written right to left. One word list uses one pair of languages. The settings are saved in your browser and are part of the backup.
+The gear button (⚙️) at the top right opens the **settings**. Choose the language of the hints (the language you know) and of the answers (the language you learn), and the writing direction (automatic by language, left to right, or right to left). Arabic, Hebrew, Persian, Urdu and some other languages are written right to left. One word list uses one pair of languages. The settings have two tabs: **Language** and **Import / Export**. They are saved in your browser and are part of the backup.
 
 The **Keyboard** button shows an on-screen keyboard that follows the language of the answer (reverse cards swap the languages). It has Shift, Space and Backspace, and keys light up when you type on your real keyboard.
 
@@ -106,8 +149,9 @@ The **Keyboard** button shows an on-screen keyboard that follows the language of
 
 The data lives only in the browser you are using. If you clear your browser data, it is gone. Use **Import / Export** (small button at the top right):
 
-- **Export** creates a file with all words, progress, map state and settings. The file name starts with the languages, for example `de_en_turtlex_export_2026-12-14.json`.
-- **Import** replaces everything with a backup. Use it to continue on another device or browser. Backups from older versions can still be imported.
+- **Export** creates a file with all words, grammar points, progress, map state and settings. The file name starts with the languages, for example `de_en_turtlex_export_2026-12-14.json`.
+- **Import** replaces everything with a backup. Use it to continue on another device or browser. Backups from older versions can still be imported. If you already have words, a **backup file of your current list is saved first**. A tick box in the Import window lets you skip this for one import, for example when you just made a backup.
+- In the **settings** the tab **Import / Export** has the option to switch this automatic backup off (it also applies when a course starts a new list).
 
 Make a backup from time to time! Every visitor has their own words and progress, stored in their own browser.
 

@@ -316,7 +316,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 #correct button:hover { background: #eadcc0; }
 
 /* new words */
-#new-content { flex: 1; overflow: auto; }
+#new-content { flex: 0 1 auto; overflow: auto; }   /* the buttons follow the last element */
 #new-dialog input[type="text"] { max-width: 100%; }
 
 /* add words: the text field grows to fill the free space */
@@ -379,7 +379,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 
 #map-page { grid-column: 1; display: flex; flex-direction: column; align-items: center; padding: 0 0 24px; }
 /* the map sits in a frame that is as high as the screen allows and scrolls when the map is longer */
-#map-wrap { position: relative; width: min(380px, calc(100vw - 56px)); }
+#map-wrap { position: relative; width: min(640px, calc(100vw - 56px)); }   /* the violet frame is as wide as the column */
 #map-scroll {
   position: relative; overflow-y: auto; overflow-x: hidden;
   background: #ece3f8;               /* light violet */
@@ -387,7 +387,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
   box-shadow: 0 6px 24px rgba(0,0,0,.18);
   scrollbar-width: thin;
 }
-#map { position: relative; width: 100%; outline: none; user-select: none; }
+#map { position: relative; width: min(380px, 100%); margin: 0 auto; outline: none; user-select: none; }   /* the road stays in the middle of the frame */
 /* the dotted road behind the circles */
 .map-line { position: absolute; left: 64px; border-left: 6px dotted #bda6e6; transform: translateX(-3px); }
 .map-row { position: absolute; left: 0; right: 0; height: 78px; display: flex; align-items: center; padding-left: 41px; }
@@ -656,7 +656,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 
 /* ---- window of a circle: right next to the circle, over the name ---- */
 #node-pop {
-  position: absolute; left: 96px; z-index: 5; width: min(270px, calc(100% - 104px));
+  position: absolute; left: calc(var(--mx, 0px) + 96px); z-index: 5; width: min(270px, calc(100% - var(--mx, 0px) - 104px));
   background: #fff; border: 1px solid #d6cbe9; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.28);
   padding: 10px 12px 10px; text-align: left; user-select: text;
 }
@@ -779,6 +779,61 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
 .grammar-page { margin: 0 0 8px; font-size: .85rem; color: #6b6048; }
 #grammar-text { max-height: 58vh; overflow-y: auto; }
 #grammar-text p { margin: 0 0 12px; font-size: 1.05rem; line-height: 1.6; }
-#grammar-text em { color: #1d4f91; }
+#grammar-text em { color: #1d4f91; font-weight: 700; font-style: normal; }   /* foreign words: blue and bold, not italic */
 @media (max-width: 600px) { #grammar-dialog { width: 94vw; } #grammar-text { max-height: 52vh; } }
 #grammar-text, #grammar-title { text-align: left; }
+
+/* ---- phone: keep windows and buttons clear of the browser bar and the system buttons at the bottom ---- */
+:root { --bottom-gap: 0px; }
+@media (max-width: 600px) {
+  :root { --bottom-gap: 76px; }
+  /* every window ends a good piece above the bottom edge (and is centered in the space above) */
+  dialog[open] { bottom: var(--bottom-gap); max-height: calc(100dvh - var(--bottom-gap) - 16px) !important; }
+  /* the three full-screen windows keep their size, but the content gets room at the bottom */
+  #new-dialog[open], #vocab-dialog[open], #list-dialog[open] {
+    bottom: 0; height: 100dvh; max-height: none !important;
+    padding-bottom: calc(12px + var(--bottom-gap));
+  }
+  /* the button row of this window stays visible above the gap, however long the content is */
+  #new-dialog > .actions {
+    position: sticky; bottom: var(--bottom-gap); z-index: 3; background: var(--page-bg);
+    padding: 8px 0; box-shadow: 0 var(--bottom-gap) 0 var(--page-bg);
+  }
+  /* box window: a sheet that floats above the bottom gap */
+  #box-dialog[open] { border-radius: 16px; max-height: calc(100dvh - var(--bottom-gap) - 16px) !important; }
+  /* the sheet of a circle on the map */
+  #node-pop { bottom: var(--bottom-gap); border-radius: 18px; border-width: 1px; left: 8px; right: 8px; }
+  body.pop-open #layout { padding-bottom: calc(60vh + var(--bottom-gap)); }
+  #layout { padding-bottom: var(--bottom-gap); }
+}
+
+/* ---- courses ---- */
+#course-dialog, #course-switch-dialog, #course-done-dialog { width: min(560px, 92vw); text-align: left; background: var(--page-bg); }
+#course-dialog h3, #course-switch-dialog h3, #course-done-dialog h3 { margin-top: 0; }
+#course-dialog h4 { margin: 14px 0 6px; }
+.vocab-course { margin: 0 0 10px; }
+#open-course::before { content: "\1F4DA"; margin-right: 6px; }   /* books */
+.course-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; margin: 0 0 8px; background: #fff; border: 1px solid #dccfae; border-radius: 10px; }
+.course-row > div { min-width: 0; }
+#course-text { width: 100%; height: 4.5em; font-size: 0.85rem; resize: vertical; margin-top: 6px; box-sizing: border-box; }
+#course-dialog input[type="file"] { margin: 2px 0; max-width: 100%; }
+#course-msg { min-height: 1.3em; color: #b3261e; }
+#course-close::before, #course-done-close::before, #course-switch-cancel::before { content: "\2716"; color: #d12b2b; margin-right: 8px; font-weight: 700; }
+#course-done-body details { margin: 8px 0; }
+#course-done-body summary { cursor: pointer; }
+.course-skipped { max-height: 30vh; overflow-y: auto; margin: 6px 0 0; padding-left: 20px; font-size: .9rem; }
+
+/* Add Vocabulary: logo left, "Add a course" right on the same height; Cancel / keyboard / Add in one row under the field */
+#vocab-dialog > .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; max-width: none; margin: 0 0 14px 0; }
+.dialog-head .logo { margin: 0; }
+#open-course { font-size: 0.95rem; padding: 6px 12px; white-space: nowrap; }
+#vocab-dialog #open-course { font-size: 0.95rem; padding: 6px 12px; }
+#vocab-bar { margin-top: 10px; }
+#vocab-bar .osk-toggle { margin: 0; }
+#vocab-bar button { flex: 0 0 auto; }
+#vocab-msg { margin: 8px 0 0; }
+#list-dialog .list-actions { margin-top: 14px; }
+
+/* tour: a small pulsing ring around a button that is only pointed out */
+.tour-mark { outline: 3px solid #5b3f9e; outline-offset: 3px; animation: tour-mark 1.4s ease-in-out infinite; }
+@keyframes tour-mark { 50% { outline-color: rgba(91, 63, 158, .25); outline-offset: 6px; } }

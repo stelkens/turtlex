@@ -1,0 +1,141 @@
+{
+  "format": "turtlex-course",
+  "version": 1,
+  "id": "de-fi-starter",
+  "title": "German → Finnish: Starter (free)",
+  "description": "A free taste of turtlex: greetings, pronouns, your first verbs, olla and how Finnish is really spoken.",
+  "hintLang": "de",
+  "targetLang": "fi",
+  "level": "A1",
+  "author": "turtlex",
+  "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/",
+  "subjects": [
+    {
+      "name": "🐢A1.1 Begrüßung",
+      "words": [
+        { "hint": "hallo", "answer": "hei" },
+        { "hint": "hallo (sehr locker)", "answer": "moi" },
+        { "hint": "guten Morgen", "answer": "hyvää huomenta" },
+        { "hint": "guten Tag", "answer": "hyvää päivää" },
+        { "hint": "guten Abend", "answer": "hyvää iltaa" },
+        { "hint": "gute Nacht", "answer": "hyvää yötä" },
+        { "hint": "tschüss", "answer": "hei hei" },
+        { "hint": "auf Wiedersehen", "answer": "näkemiin" },
+        { "hint": "bis bald", "answer": "nähdään pian" },
+        { "hint": "danke", "answer": "kiitos" },
+        { "hint": "bitte schön (beim Geben)", "answer": "ole hyvä" },
+        { "hint": "gern geschehen", "answer": "eipä kestä" },
+        { "hint": "Entschuldigung", "answer": "anteeksi" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Grammatik: sinä und te",
+      "text": [
+        "Im Finnischen duzt man fast alle, auch Fremde, Lehrende und Vorgesetzte.",
+        "*sinä*: du, eine Person.",
+        "*te*: ihr, mehrere Personen.",
+        "*te* ist zugleich die höfliche Form, also „Sie“, für eine oder mehrere Personen. Man benutzt sie selten, zum Beispiel gegenüber sehr alten Menschen oder in sehr förmlichen Situationen.",
+        "Wenn du unsicher bist: Mit *sinä* liegst du im Alltag fast immer richtig.",
+        "Im Alltag spricht man anders, als man schreibt. Die gesprochenen Formen wie *mä* (ich) und *sä* (du) lernst du im Abschnitt „Grammatik: Umgangssprache“.",
+        "Abkürzungen in den Hinweisen: Sg. = Singular (eine Person), Pl. = Plural (mehrere Personen)."
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Grammatik: Geschlecht",
+      "text": [
+        "Das Finnische hat kein grammatisches Geschlecht. *hän* heißt er, sie und dey.",
+        "Auch Personenwörter sind neutral: *opettaja* heißt Lehrer_in, *ystävä* heißt Freund_in. In den Hinweisen benutzen wir deshalb deutsche geschlechtergerechte Formen mit Unterstrich.",
+        "Artikel gibt es ebenfalls nicht: *talo* heißt Haus, ein Haus und das Haus."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Pronomen",
+      "words": [
+        { "hint": "ich", "answer": "minä" },
+        { "hint": "du", "answer": "sinä" },
+        { "hint": "er/sie/dey", "answer": "hän" },
+        { "hint": "es", "answer": "se" },
+        { "hint": "wir", "answer": "me" },
+        { "hint": "ihr", "answer": "te" },
+        { "hint": "sie (Pl.)", "answer": "he" },
+        { "hint": "Sie", "answer": "te" }
+      ]
+    },
+    {
+      "name": "🐢A1.1 Verben 1",
+      "words": [
+        { "hint": "sein", "answer": "olla" },
+        { "hint": "sprechen", "answer": "puhua" },
+        { "hint": "gehen", "answer": "mennä" },
+        { "hint": "kommen", "answer": "tulla" },
+        { "hint": "essen", "answer": "syödä" },
+        { "hint": "trinken", "answer": "juoda" },
+        { "hint": "wohnen", "answer": "asua" },
+        { "hint": "machen", "answer": "tehdä" },
+        { "hint": "sehen", "answer": "nähdä" },
+        { "hint": "lesen", "answer": "lukea" },
+        { "hint": "schreiben", "answer": "kirjoittaa" },
+        { "hint": "lernen (z. B. eine Sprache)", "answer": "opiskella" },
+        { "hint": "brauchen", "answer": "tarvita" },
+        { "hint": "wollen", "answer": "haluta" },
+        { "hint": "lernen (eine Fähigkeit)", "answer": "oppia" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Grammatik: Verbendungen",
+      "text": [
+        "Finnische Verben bekommen eine Endung, die zeigt, wer etwas tut:",
+        "*-n* (ich)",
+        "*-t* (du)",
+        "langer Vokal oder keine Endung (er/sie/dey)",
+        "*-mme* (wir)",
+        "*-tte* (ihr/Sie)",
+        "*-vat* oder *-vät* (sie Pl.)",
+        "Weil die Endung die Person schon zeigt, lässt man *minä*, *sinä*, *me* und *te* oft weg: *olen* heißt „ich bin“. In diesem Kurs schreiben wir die Pronomen mit, damit du sie lernst.",
+        "*olla* (sein) ist unregelmäßig. Lerne es am besten auswendig."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Verb: olla",
+      "words": [
+        { "hint": "ich bin", "answer": "minä olen" },
+        { "hint": "du bist", "answer": "sinä olet" },
+        { "hint": "er/sie/dey ist", "answer": "hän on" },
+        { "hint": "es ist", "answer": "se on" },
+        { "hint": "wir sind", "answer": "me olemme" },
+        { "hint": "ihr seid", "answer": "te olette" },
+        { "hint": "sie sind (Pl.)", "answer": "he ovat" },
+        { "hint": "Sie sind", "answer": "te olette" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Grammatik: Umgangssprache",
+      "text": [
+        "Gesprochenes Finnisch (*puhekieli*) unterscheidet sich stark von der Schriftsprache. Im Alltag hörst du fast nur diese Formen:",
+        "*mä oon* = ich bin (*minä olen*)",
+        "*sä oot* = du bist (*sinä olet*)",
+        "*se on* = er/sie/dey ist. Gesprochen sagt man für Menschen meist *se* statt *hän*.",
+        "*me ollaan* = wir sind (*me olemme*)",
+        "*te ootte* = ihr seid (*te olette*)",
+        "*ne on* = sie sind (*he ovat*)",
+        "Geschrieben, zum Beispiel auf Schildern, in Mails oder Formularen, benutzt man meist die Schriftsprache. Du brauchst also beides.",
+        "Abkürzung in den Hinweisen: gespr. = gesprochen."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Gesprochen: olla",
+      "words": [
+        { "hint": "ich bin (gespr.)", "answer": "mä oon" },
+        { "hint": "du bist (gespr.)", "answer": "sä oot" },
+        { "hint": "er/sie/dey ist (gespr.)", "answer": "se on" },
+        { "hint": "wir sind (gespr.)", "answer": "me ollaan" },
+        { "hint": "ihr seid (gespr.)", "answer": "te ootte" },
+        { "hint": "sie sind (Pl., gespr.)", "answer": "ne on" }
+      ]
+    }
+  ]
+}

@@ -655,6 +655,7 @@ function cleanWord(w) {
   if (!hint || !target) return null;
   const out = topic ? { hint, target, topic } : { hint, target };
   out.id = typeof w.id === "string" && w.id ? w.id : newId();
+  if (typeof w.course === "string" && w.course) out.course = w.course;   // the course this word came from
   // reverse cards (made automatically for silver words) keep the id of their original word
   if (w.rev === true && w.of) {
     out.rev = true;
@@ -2147,6 +2148,9 @@ function parseBackup(text) {
   } catch (err) {
     return { error: "This is not a valid backup text." };
   }
+  if (data && data.format === "turtlex-course") {
+    return { error: 'This is a course, not a backup. Use "Add a course" in the window Add Vocabulary.' };
+  }
   if (!data || (data.app !== "turtlex" && data.app !== "wocable") || !Array.isArray(data.words)) {
     return { error: "This does not look like a Turtlex backup." };
   }
@@ -2321,6 +2325,367 @@ document.querySelector("#backup-import").addEventListener("click", () => {
   updateView();
   newGame();
   backupDialog.close();   // done: close the window
+});
+
+// ---------- courses ----------
+// A course is a file (format "turtlex-course") with subjects (5 to 15 word pairs each) and grammar points, in learning order.
+// Adding a course never replaces your words: new subjects go to the end of the map, words you already have are skipped.
+const courseDialog = document.querySelector("#course-dialog");
+const courseMsg = (text) => { document.querySelector("#course-msg").textContent = text; };
+
+// Checks the course text. Returns {course} (cleaned) or {error: "..."}. Nothing is changed here.
+function parseCourse(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (err) { return { error: "This is not a valid course text." }; }
+  if (data && (data.app === "turtlex" || data.app === "wocable") && Array.isArray(data.words)) {
+    return { error: "This is a backup, not a course. Use Import / Export (top right) to restore a backup." };
+  }
+  if (!data || data.format !== "turtlex-course") return { error: "This does not look like a Turtlex course." };
+  if (Number(data.version) !== 1) return { error: "This course has a version that this page does not know (" + data.version + ")." };
+  const str = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+  const id = str(data.id);
+  if (!id) return { error: "The course has no id." };
+  if (!LANGUAGES[data.hintLang] || !LANGUAGES[data.targetLang]) return { error: "The course has an unknown language (hintLang / targetLang)." };
+  if (!Array.isArray(data.subjects) || data.subjects.length === 0) return { error: "The course has no subjects." };
+  const items = [];
+  const names = new Set();
+  for (const raw of data.subjects) {
+    const name = str(raw && raw.name);
+    if (!name) return { error: "A subject of the course has no name." };
+    if (names.has(name.toLowerCase())) return { error: 'The name "' + name + '" is used twice in the course.' };
+    names.add(name.toLowerCase());
+    if (raw.type === "grammar") {
+      const text = Array.isArray(raw.text) ? raw.text.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim()) : [];
+      if (!text.length) return { error: 'The grammar point "' + name + '" has no text.' };
+      items.push({ type: "grammar", name, text });
+      continue;
+    }
+    if (!Array.isArray(raw.words)) return { error: 'The subject "' + name + '" has no words.' };
+    const list = [];
+    for (const wr of raw.words) {
+      const w = cleanWord({ hint: wr && wr.hint, target: wr && wr.answer });
+      if (!w) return { error: 'The subject "' + name + '" has a word with an empty hint or answer.' };
+      list.push({ hint: w.hint, target: w.target });
+    }
+    if (list.length < TOPIC_MIN || list.length > TOPIC_MAX) {
+      return { error: 'The subject "' + name + '" has ' + list.length + " words (" + TOPIC_MIN + " to " + TOPIC_MAX + " are allowed)." };
+    }
+    items.push({ type: "subject", name, words: list });
+  }
+  // "extends": the id (or a list of ids) of a smaller course that is the beginning of this one (for example the free starter)
+  const ext = (Array.isArray(data.extends) ? data.extends : [data.extends]).map(str).filter(Boolean);
+  return { course: {
+    extends: ext,
+    id, title: str(data.title) || id, description: str(data.description), hintLang: data.hintLang, targetLang: data.targetLang,
+    level: str(data.level), author: str(data.author), license: str(data.license), items
+  } };
+}
+
+const langPairName = (h, t) => LANGUAGES[h].name + " → " + LANGUAGES[t].name;
+
+// Opens the window of the courses and loads the list from the site (courses/index.json).
+async function openCourseWindow() {
+  document.querySelector("#course-text").value = "";
+  courseMsg("");
+  const box = document.querySelector("#course-list");
+  box.innerHTML = '<p class="settings-note">Loading the courses ...</p>';
+  courseDialog.showModal();
+  let list = null;
+  try {
+    const res = await fetch("courses/index.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error("status " + res.status);
+    const data = await res.json();
+    list = Array.isArray(data.courses) ? data.courses.filter((c) => c && typeof c.file === "string" && LANGUAGES[c.hintLang] && LANGUAGES[c.targetLang]) : [];
+  } catch (err) { /* offline, or the page is opened as a file: the list is not available */ }
+  box.innerHTML = "";
+  if (list === null) {
+    box.innerHTML = '<p class="settings-note">The list of courses could not be loaded here. You can still add a course file below.</p>';
+    return;
+  }
+  if (!list.length) { box.innerHTML = '<p class="settings-note">There are no courses on this site yet.</p>'; return; }
+  for (const c of list) {
+    const row = document.createElement("div");
+    row.className = "course-row";
+    const info = document.createElement("div");
+    const title = document.createElement("b");
+    title.textContent = String(c.title || c.id || c.file);
+    const meta = document.createElement("div");
+    meta.className = "settings-note";
+    meta.textContent = [langPairName(c.hintLang, c.targetLang), c.level, c.author && "by " + c.author, c.license].filter(Boolean).join(" · ");
+    info.append(title, meta);
+    if (c.description) { const d = document.createElement("div"); d.textContent = String(c.description); info.appendChild(d); }
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Add";
+    btn.addEventListener("click", () => addCourseFromSite(c.file, btn));
+    row.append(info, btn);
+    box.appendChild(row);
+  }
+}
+
+async function addCourseFromSite(file, btn) {
+  courseMsg("");
+  btn.disabled = true;
+  try {
+    const res = await fetch("courses/" + encodeURIComponent(file), { cache: "no-cache" });
+    if (!res.ok) throw new Error("status " + res.status);
+    await startCourseImport(await res.text());
+  } catch (err) {
+    courseMsg("The course could not be loaded. Check your connection and try again.");
+  }
+  btn.disabled = false;
+}
+
+// Parses the text and adds the course (asks first when the language pair is different).
+async function startCourseImport(text) {
+  const parsed = parseCourse(text);
+  if (parsed.error) { courseMsg(parsed.error); return; }
+  const course = parsed.course;
+  let fresh = false;
+  let switched = false;
+  const samePair = settings.hintLang === course.hintLang && settings.targetLang === course.targetLang;
+  if (!samePair) {
+    if (words.length === 0) {
+      switched = true;   // nothing to lose: the languages simply change
+    } else {
+      const answer = await askNewList(course);
+      if (!answer.ok) return;
+      if (!autoBackupBeforeReplace(answer.backup)) return;
+      fresh = true;
+    }
+  }
+  if (fresh) {
+    words = []; progress = {}; grammar = [];
+    mapState = { unlocked: [], at: null, read: [] };
+    saveWords(); saveProgress(); saveGrammar(); saveMapState();
+  }
+  if (!samePair) {
+    for (const side of ["hint", "target"]) {
+      if (settings[side + "Lang"] !== course[side + "Lang"]) { settings[side + "Lang"] = course[side + "Lang"]; settings[side + "Dir"] = "auto"; }
+    }
+    saveSettings();
+    applyLanguageToPage();
+  }
+  const report = mergeCourse(course);
+  report.switched = switched;
+  report.fresh = fresh;
+  lastWord = null;
+  lastAddTopic = null;
+  updateTopicList();
+  updateView();
+  if (fresh || switched) newGame();
+  if (courseDialog.open) courseDialog.close();
+  document.querySelector("#vocab-dialog").close();
+  showPage("map");
+  showCourseReport(course, report);
+}
+
+// The window "another language pair". Returns a promise: {ok, backup}.
+function askNewList(course) {
+  const dlg = document.querySelector("#course-switch-dialog");
+  document.querySelector("#course-switch-text").textContent =
+    "This course is " + langPairName(course.hintLang, course.targetLang) + ". Your list is " + langPairName(settings.hintLang, settings.targetLang) +
+    ". One list holds one language pair, so the course needs a new list. Your current list is not lost: it can be saved as a backup file, and you can import it again later.";
+  document.querySelector("#course-first").checked = settings.autoBackup;
+  return new Promise((resolve) => {
+    const done = (ok) => {
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      dlg.removeEventListener("close", onClose);
+      if (dlg.open) dlg.close();
+      resolve({ ok, backup: document.querySelector("#course-first").checked && tourRunIndex() === null });
+    };
+    const okBtn = document.querySelector("#course-switch-ok");
+    const cancelBtn = document.querySelector("#course-switch-cancel");
+    const onOk = () => done(true);
+    const onCancel = () => done(false);
+    const onClose = () => done(false);   // Escape
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    dlg.addEventListener("close", onClose);
+    dlg.showModal();
+  });
+}
+
+// Puts the course into the list. Returns what happened (for the report).
+// - a subject of this course that exists already (same name, words from this course) gets the new words
+// - another subject with the same name is not touched: the course subject gets " (2)"
+// - a word you already have (same hint and answer) in ANOTHER subject moves into the course subject and keeps its box,
+//   so you do not learn it twice and the course subject keeps all its words. It only moves when its old subject keeps at least 5 words.
+// - a new subject needs at least 5 words (new or moved), otherwise it is not added
+// - new subjects and grammar points follow each other at the end of the map, in the order of the course
+function mergeCourse(course) {
+  const rep = { newSubjects: 0, newWords: 0, newGrammar: 0, updated: [], moved: [], low: [], removed: [], noRoom: [], notAdded: [], kept: 0 };
+  // a smaller course that this one extends (the starter) belongs to it: its subjects and grammar points stay as they are
+  const family = new Set([course.id, ...course.extends]);
+  const byPair = new Map();   // pair -> the word you have
+  for (const w of words) if (!w.rev) byPair.set(pairKey(w.hint, w.target), w);
+  const nodes = buildMap().nodes;
+  let prev = nodes.length ? nodes[nodes.length - 1].key : "";   // the course starts after the last circle
+  const sources = new Set();   // subjects that gave words to the course
+  const taken = new Set();     // subjects of the family that were matched already
+  for (const item of course.items) {
+    if (item.type === "grammar") {
+      const first = item.text[0];
+      const have = grammar.find((g) => (family.has(g.course) && (g.name.toLowerCase() === item.name.toLowerCase() || g.text[0] === first))
+        || (g.name.toLowerCase() === item.name.toLowerCase() && g.text[0] === first));
+      if (have) {
+        if (family.has(have.course)) have.course = course.id;
+        prev = "g:" + have.id;
+        rep.kept++;
+        continue;
+      }
+      const g = { id: newId(), name: item.name, text: item.text, after: prev, course: course.id };
+      grammar.push(g);
+      prev = "g:" + g.id;
+      rep.newGrammar++;
+      continue;
+    }
+    const spelling = topicSpelling();
+    // a subject you have from this course (or from the starter of it): the same name, or mostly the same words
+    const own = new Set(words.filter((w) => family.has(w.course) && !w.rev).map((w) => w.topic.toLowerCase()));
+    let name = item.name;
+    let merging = false;
+    if (spelling.has(name.toLowerCase()) && own.has(name.toLowerCase()) && !taken.has(name.toLowerCase())) {
+      merging = true;
+      name = spelling.get(name.toLowerCase());
+    } else {
+      const pairs = new Set(item.words.map((w) => pairKey(w.hint, w.target)));
+      const hits = new Map();
+      for (const w of words) {
+        if (w.rev || !family.has(w.course) || taken.has(w.topic.toLowerCase())) continue;
+        if (pairs.has(pairKey(w.hint, w.target))) hits.set(w.topic, (hits.get(w.topic) || 0) + 1);
+      }
+      let best = null;
+      for (const [topic, n] of hits) {
+        const size = Math.min(wordsInTopic(topic).length, item.words.length);
+        if (n >= Math.max(3, Math.ceil(size / 2)) && (!best || n > best.n)) best = { topic, n };
+      }
+      if (best) { merging = true; name = best.topic; }
+      else if (spelling.has(name.toLowerCase())) {
+        let n = 2;
+        while (spelling.has((item.name + " (" + n + ")").toLowerCase())) n++;
+        name = item.name + " (" + n + ")";
+      }
+    }
+    if (merging) taken.add(name.toLowerCase());
+    // sort the words of the course: new / moves here
+    const fresh = [], moves = [];
+    const seen = new Set();
+    for (const w of item.words) {
+      const key = pairKey(w.hint, w.target);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const have = byPair.get(key);
+      if (!have) { fresh.push(w); continue; }
+      if (have.course) {   // a word of a course (this one, its starter, or another): it stays where it is
+        if (family.has(have.course)) have.course = course.id;
+        continue;
+      }
+      if (have.topic.toLowerCase() === name.toLowerCase()) have.course = course.id;   // your own word in the right subject: now part of the course
+      else moves.push({ word: have, w });                                              // your own word in another subject: it moves here
+    }
+    let room = merging ? Math.max(0, TOPIC_MAX - wordsInTopic(name).length) : TOPIC_MAX;
+    // moves first: these words exist already and would otherwise be missing in the subject
+    const doMoves = moves.slice(0, room);
+    room -= doMoves.length;
+    const doFresh = fresh.slice(0, room);
+    const total = doMoves.length + doFresh.length;
+    if (merging) {
+      for (const w of words) if (w.topic === name && family.has(w.course)) w.course = course.id;   // the subject now belongs to this course
+    } else if (total < TOPIC_MIN) {   // too few words for a subject of its own: nothing is moved or added
+      rep.notAdded.push({ name: item.name, have: item.words.length - fresh.length });
+      continue;
+    }
+    for (const m of doMoves) {
+      sources.add(m.word.topic);
+      rep.moved.push({ subject: name, hint: m.word.hint, target: m.word.target, from: m.word.topic });
+      m.word.topic = name;
+      m.word.course = course.id;
+    }
+    for (const m of moves.slice(doMoves.length)) rep.noRoom.push({ subject: item.name, hint: m.w.hint, target: m.w.target });
+    for (const w of fresh.slice(doFresh.length)) rep.noRoom.push({ subject: item.name, hint: w.hint, target: w.target });
+    const added = doFresh.map((w) => ({ id: newId(), hint: w.hint, target: w.target, topic: name, course: course.id }));
+    words.push(...added);
+    for (const a of added) byPair.set(pairKey(a.hint, a.target), a);
+    rep.newWords += added.length;
+    if (merging) { if (total) rep.updated.push({ name, count: total }); else rep.kept++; }
+    else rep.newSubjects++;
+    prev = name.toLowerCase();
+  }
+  // subjects that gave words away: too small now (they can be filled up again), or empty (they leave the map)
+  const gone = new Set();
+  for (const t of sources) {
+    const n = wordsInTopic(t).length;
+    if (n === 0) { gone.add(t.toLowerCase()); rep.removed.push(t); }
+    else if (n < TOPIC_MIN) rep.low.push({ name: t, count: n });
+  }
+  if (gone.size) {
+    // grammar points that hung on an empty subject stay in their place: they move to the circle before it
+    let kept = "";
+    const key = new Map();
+    for (const nd of nodes) {
+      if (nd.type === "words" && gone.has(nd.key)) key.set(nd.key, kept);
+      else kept = nd.key;
+    }
+    for (const g of grammar) if (key.has(g.after)) g.after = key.get(g.after);
+  }
+  saveWords();
+  saveGrammar();
+  return rep;
+}
+
+// The window after the import: what was added and what was skipped.
+function showCourseReport(course, rep) {
+  const body = document.querySelector("#course-done-body");
+  body.innerHTML = "";
+  const line = (text, cls) => { const p = document.createElement("p"); p.textContent = text; if (cls) p.className = cls; body.appendChild(p); return p; };
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+  document.querySelector("#course-done-title").textContent = course.title;
+  if (rep.fresh) line("A new list was started for this course (" + langPairName(course.hintLang, course.targetLang) + ").", "settings-note");
+  else if (rep.switched) line("Your languages were set to " + langPairName(course.hintLang, course.targetLang) + ".", "settings-note");
+  const parts = [];
+  if (rep.newSubjects) parts.push(plural(rep.newSubjects, "subject", "subjects"));
+  if (rep.newWords) parts.push(plural(rep.newWords, "word", "words"));
+  if (rep.newGrammar) parts.push(plural(rep.newGrammar, "grammar point", "grammar points"));
+  if (parts.length) line("Added " + parts.join(", ") + ". They are at the end of your map.");
+  else if (!rep.moved.length) line("Nothing new: you already have everything of this course.");
+  if (parts.length && rep.kept) line("Kept as they were: " + plural(rep.kept, "subject or grammar point", "subjects and grammar points") + " you already had from this course (for example from the starter).", "settings-note");
+  if (rep.updated.length) line("Words were added to " + rep.updated.map((u) => '"' + u.name + '" (' + u.count + ")").join(", ") + ".");
+  const detail = (summary, rows) => {
+    const d = document.createElement("details");
+    const s = document.createElement("summary");
+    s.textContent = summary;
+    const ul = document.createElement("ul");
+    ul.className = "course-skipped";
+    for (const r of rows) { const li = document.createElement("li"); li.textContent = r; ul.appendChild(li); }
+    d.append(s, ul);
+    body.appendChild(d);
+  };
+  if (rep.moved.length) detail(plural(rep.moved.length, "word", "words") + " you already had " + (rep.moved.length === 1 ? "was" : "were") + " moved into the course (their boxes stay)", rep.moved.map((s) => s.hint + " \u2192 " + s.target + ": " + s.from + " \u2192 " + s.subject));
+  if (rep.low.length) line("These subjects gave words to the course and have fewer than " + TOPIC_MIN + " words now. Add words to them to learn them again: " + rep.low.map((l) => l.name + " (" + l.count + ")").join(", ") + ".", "settings-note");
+  if (rep.removed.length) line("These subjects gave all their words to the course and are gone from the map: " + rep.removed.join(", ") + ".", "settings-note");
+  if (rep.noRoom.length) detail(plural(rep.noRoom.length, "word", "words") + " did not fit (a subject holds " + TOPIC_MAX + " words)", rep.noRoom.map((s) => s.hint + " → " + s.target + " (" + s.subject + ")"));
+  if (rep.notAdded.length && (parts.length || rep.moved.length)) line("Not added, because too few words were left for them: " + rep.notAdded.map((n) => n.name).join(", ") + ".", "settings-note");
+  document.querySelector("#course-done-dialog").showModal();
+  document.querySelector("#course-done-close").focus();
+}
+document.querySelector("#course-done-close").addEventListener("click", () => document.querySelector("#course-done-dialog").close());
+document.querySelector("#open-course").addEventListener("click", openCourseWindow);
+document.querySelector("#course-close").addEventListener("click", () => courseDialog.close());
+document.querySelector("#course-from-text").addEventListener("click", () => {
+  courseMsg("");
+  const text = document.querySelector("#course-text").value.trim();
+  if (!text) { courseMsg("Paste the course text or choose a file first."); return; }
+  startCourseImport(text);
+});
+// choosing a file adds it right away
+document.querySelector("#course-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";   // allows choosing the same file again
+  if (!file) return;
+  courseMsg("");
+  startCourseImport(await file.text());
 });
 
 //---------- id migration ----------
@@ -2611,7 +2976,7 @@ async function walkToNode(i, openAfter = true) {
 mapScroll.addEventListener("click", (e) => {
   if (e.target.closest("#node-pop")) return;
   const row = e.target.closest(".map-row");
-  if (!row) { closePop(); return; }
+  if (!row) { closePop(true); return; }   // a click on the background: the turtle gets the focus
   const i = Number(row.dataset.index);
   if (i === playerIdx && isUnlocked(i) && !walking) {
     if (currentMap.nodes[i].type === "grammar") { openGrammar(i); return; }
@@ -2621,7 +2986,20 @@ mapScroll.addEventListener("click", (e) => {
   walkToNode(i);
 });
 
-// Keyboard: arrow keys walk to the previous / next circle (the window of the new circle opens when one was open),
+// Walks one circle back or forward (the window of the new circle opens when one was open).
+// Returns false when the key is not an arrow key.
+function mapArrow(e) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return false;
+  e.preventDefault();
+  if (walking) return true;
+  const target = playerIdx + step;
+  if (target < 0 || target >= currentMap.nodes.length) return true;
+  walkToNode(target, popIdx >= 0);
+  return true;
+}
+
+// Keyboard on the map: arrow keys walk to the previous / next circle,
 // Enter or Space opens the window of the turtle's circle, Escape closes it.
 mapScroll.addEventListener("keydown", (e) => {
   if (walking) return;
@@ -2635,13 +3013,30 @@ mapScroll.addEventListener("keydown", (e) => {
   }
   // all four arrow keys walk, also while a window is open (the turtle moves up and down on the map).
   // A long word list in the window is scrolled with the mouse wheel, a swipe, Page Up / Page Down.
-  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!step) return;
-  e.preventDefault();
-  const target = playerIdx + step;
-  if (target < 0 || target >= currentMap.nodes.length) return;
-  walkToNode(target, popIdx >= 0);
+  mapArrow(e);
 });
+
+// On the Overview the arrow keys move the turtle wherever the focus is (only not in a field you type in,
+// not while a window is open and not during the tour).
+document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (!/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return;
+  if (document.querySelector("#map-page").hidden || document.querySelector("dialog[open]")) return;
+  if (typeof tourRunIndex === "function" && tourRunIndex() !== null) return;
+  if (mapScroll.contains(e.target)) return;   // the map handles its own keys
+  if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+  mapArrow(e);
+});
+
+// The turtle gets the keyboard focus whenever the Overview is shown or a window is closed.
+function focusTurtle() {
+  if (document.querySelector("#map-page").hidden || document.querySelector("dialog[open]")) return;
+  if (typeof tourRunIndex === "function" && tourRunIndex() !== null) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.closest && a.closest("input, textarea, select, [contenteditable]")) return;
+  mapEl.focus({ preventScroll: true });
+}
+document.addEventListener("close", () => setTimeout(focusTurtle, 0), true);   // "close" does not bubble: capture it
 
 // ---- the window of a circle ----
 let popIdx = -1;            // circle whose window is open (-1 = none)
@@ -2773,7 +3168,7 @@ function openPop(i) {
 }
 
 function closePop(focusMap = false) {
-  if (popIdx < 0 && popEl.hidden) return;
+  if (popIdx < 0 && popEl.hidden) { if (focusMap) mapEl.focus({ preventScroll: true }); return; }
   popIdx = -1;
   popExpanded = false;
   popEl.hidden = true;
@@ -2782,9 +3177,15 @@ function closePop(focusMap = false) {
   if (focusMap) mapEl.focus({ preventScroll: true });
 }
 
+// Free space kept at the bottom of the screen on a phone (browser bar, system buttons); same value as --bottom-gap in the css.
+function bottomGap() {
+  return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--bottom-gap"), 10) || 0;
+}
+
 // Puts the window right of the circle (over the name), the circle stays visible.
 // On a phone it is a sheet at the bottom; the page is scrolled so the circle stays above it.
 function placePop() {
+  mapScroll.style.setProperty("--mx", Math.max(0, Math.round((mapScroll.clientWidth - mapEl.offsetWidth) / 2)) + "px");
   const phone = matchMedia("(max-width: 600px)").matches;
   const center = MAP_PAD + popIdx * ROW_H + ROW_H / 2;
   if (phone) {
@@ -2792,7 +3193,7 @@ function placePop() {
     document.body.classList.add("pop-open");
     const dot = mapEl.querySelector('.map-row[data-index="' + popIdx + '"] .dot');
     if (dot) {
-      const free = window.innerHeight - popEl.offsetHeight - 12;
+      const free = window.innerHeight - popEl.offsetHeight - 12 - bottomGap();
       const bottom = dot.getBoundingClientRect().bottom;
       if (bottom > free) window.scrollBy({ top: bottom - free, behavior: "smooth" });
     }
@@ -2821,6 +3222,8 @@ function layoutMap() {
   const docTop = mapScroll.getBoundingClientRect().top + window.scrollY;
   const maxH = Math.max(320, window.innerHeight - docTop - 80);
   mapScroll.style.maxHeight = maxH + "px";
+  mapScroll.style.minHeight = maxH + "px";   // the violet frame always fills the screen down to the boxes
+  mapScroll.style.setProperty("--mx", Math.max(0, Math.round((mapScroll.clientWidth - mapEl.offsetWidth) / 2)) + "px");   // the road is centered, the windows follow
   const overflow = mapBaseHeight > maxH;
   miniEl.hidden = !overflow;
   if (overflow) buildMini();
@@ -3603,14 +4006,15 @@ vocabKeyboard.bind(vocabText, () => {
   const line = before.slice(before.lastIndexOf("\n") + 1);
   return /[\t;\u061B\uFF1B]/.test(line) ? "target" : "hint";
 });
-vocabText.after(vocabKeyboard.toggle);
-vocabKeyboard.toggle.after(vocabKeyboard.el);
+// the keyboard button sits between Cancel and Add, right under the field; the keyboard opens below that row
+document.querySelector("#vocab-save").before(vocabKeyboard.toggle);
+document.querySelector("#vocab-msg").after(vocabKeyboard.el);
 
 // keyboard of the word list: only while editing; the fields of the table are connected when the table is built
 const listKeyboard = createKeyboard(null, null);
 listKeyboard.condition = () => listMode === "edit";
-const listActions = document.querySelector(".list-actions");
-listActions.before(listKeyboard.toggle);
+const listScroll = document.querySelector(".list-scroll");
+listScroll.after(listKeyboard.toggle);
 listKeyboard.toggle.after(listKeyboard.el);
 listKeyboard.refresh();
 
@@ -3750,8 +4154,9 @@ const tourSteps = [
     text: "Now press Save." },
   { target: "#open-vocab", page: "map", allow: ["#open-vocab"], until: dialogOpened("#vocab-dialog"), title: "Add Vocabulary",
     text: "Now add your first words. Click Add Vocabulary." },
-  { dialog: "#vocab-dialog", opener: "#open-vocab", allow: ["#vocab-dialog", "#open-vocab"], until: () => words.length >= 5, title: "Your first subject",
+  { dialog: "#vocab-dialog", opener: "#open-vocab", allow: ["#vocab-dialog", "#open-vocab"], mark: "#open-course", until: () => words.length >= 5, title: "Your first subject",
     text: () => "A subject is a group of 5 to 15 words, and every subject becomes a new waypoint on the map. Write one pair per line: the first word is in the language you know, the second in the language you learn. " +
+      "(The marked button at the top right adds a whole course at once. You do not need it in this tour.) " +
       (tourHasExamples() ? "Insert the example words, or type 5 or more pairs of your own. Then press Add."
                          : "There are no example words for your language pair, so type 5 or more pairs of your own. Then press Add."),
     extra: { label: "Insert example words", run: () => tourInsertExamples(0), available: tourHasExamples } },
@@ -3762,7 +4167,7 @@ const tourSteps = [
       (tourHasExamples() ? "Insert the example words, or type 5 or more pairs of your own, and press Add."
                          : "Type 5 or more pairs of your own and press Add."),
     extra: { label: "Insert example words", run: () => tourInsertExamples(1), available: tourHasExamples } },
-  { target: "#map-wrap", page: "map", next: true, title: "The Overview",
+  { target: "#map", page: "map", next: true, title: "The Overview",   // the road only: the bubble sits below it, over the empty violet frame
     text: "This is the Overview. Every circle is a subject and the turtle walks along the path. Red circles are locked, green ones have new words waiting, violet ones have nothing new left. Click a circle to see its words." },
   { target: "#open-new", page: "map", allow: ["#open-new"], until: dialogOpened("#new-dialog"), title: "New words",
     text: "New words must be learned once before you can practice them. Click New words. A short session with four exercises follows, and the tour waits for you." },
@@ -3778,7 +4183,7 @@ const tourSteps = [
   { target: "#boxView", page: "game", allow: ["#boxView"], until: dialogOpened("#box-dialog"), title: "The boxes",
     text: "Your words live in boxes. Click one to see what is inside." },
   { dialog: "#box-dialog", opener: "#boxView", allow: ["#box-dialog", "#boxView"], next: true, until: dialogClosed("#box-dialog"), skipNext: true, title: "Box 0 to 8",
-    text: "Box 0 holds new words that are not in your pool yet. Box 1 holds the easy words that come up often. The higher the box, the rarer the word, up to Box 8. Right on the first try: +2 boxes. Right on the 2nd or 3rd try: +1. Wrong: -2. Then press Next." },
+    text: "Box 0 holds new words that are not in your pool yet. Words in Box 1 come up often. The higher the box, the less often you see the words. Words in Box 8 are in your long-term memory. Right on the first try: +2 boxes. Right on the 2nd or 3rd try: +1. Wrong: -2. Then press Next." },
   { dialog: "#box-dialog", opener: "#boxView", allow: ["#box-dialog", "#boxView"], until: dialogClosed("#box-dialog"), spot: "#box-close", title: "Box 0 to 8",
     text: "Close the window of this box to continue the tour." },
   { target: "#open-list", page: "game", allow: ["#open-list"], until: dialogOpened("#list-dialog"), title: "Show all words",
@@ -3866,6 +4271,8 @@ function enterStep(manual) {
   step.seen = !!(step.dialog && $t(step.dialog).open);   // the window was opened by the step before
   step.sawClose = false;
   step.start = undefined;
+  for (const el of document.querySelectorAll(".tour-mark")) el.classList.remove("tour-mark");   // small highlight of the step before
+  if (step.mark && $t(step.mark)) $t(step.mark).classList.add("tour-mark");
   if (step.page && !currentDialog()) showPage(step.page);
   $t("#tour-title").textContent = step.title || "";
   $t("#tour-text").textContent = typeof step.text === "function" ? step.text() : (step.text || "");
@@ -3934,12 +4341,13 @@ function placeTour() {
   if (fullScreen && innerWidth > 600) {
     tourPadFor(null, 0);
     bubble.style.left = (innerWidth - w - 8) + "px";
-    bubble.style.top = "8px";
+    const marked = step.mark ? $t(step.mark) : null;   // a marked button stays visible: the bubble sits below it
+    bubble.style.top = (marked ? marked.getBoundingClientRect().bottom + 12 : 8) + "px";
     return;
   }
   // phone: the bubble sits at the bottom of the screen and the window gets room under its content, so nothing is covered
   const phoneDialog = expectedOpen && innerWidth <= 600;
-  tourPadFor(phoneDialog ? expected : null, h + 24);
+  tourPadFor(phoneDialog ? expected : null, h + 24 + bottomGap());
   hole.style.left = (r.left - pad) + "px";
   hole.style.top = (r.top - pad) + "px";
   hole.style.width = (r.width + 2 * pad) + "px";
@@ -3955,7 +4363,7 @@ function placeTour() {
   // bubble below the target, or above it; if neither fits it goes to the side with more room
   const below = innerHeight - r.bottom - pad - 12, above = r.top - pad - 12;
   let top;
-  if (phoneDialog) top = innerHeight - h - 8;
+  if (phoneDialog) top = innerHeight - h - 8 - bottomGap();
   else if (below >= h) top = r.bottom + pad + 12;
   else if (above >= h) top = r.top - pad - 12 - h;
   else top = below >= above ? innerHeight - h - 8 : 8;
@@ -3971,6 +4379,7 @@ function tourBlocks(e) {
   const t = e.target;
   if (t instanceof Node) {
     if (tourEl.contains(t)) return;
+    if (step.mark && $t(step.mark) && $t(step.mark).contains(t)) { e.stopPropagation(); e.preventDefault(); return; }   // only shown, not used in the tour
     for (const sel of step.allow || []) {
       const el = $t(sel);
       if (el && el.contains(t)) return;
