@@ -124,13 +124,13 @@
     function isOff() {
       try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
     }
-    function render() {
+     function render() {
       if (isOff()) {
         btn.textContent = 'Besuche wieder zählen';
-        state.textContent = 'Deine Besuche werden in diesem Browser nicht gezählt.';
+        state.textContent = 'Zurzeit werden deine Besuche in diesem Browser nicht gezählt.';
       } else {
         btn.textContent = 'Besuche von mir nicht zählen';
-        state.textContent = 'Deine Besuche werden anonym gezählt.';
+        state.textContent = 'Zurzeit werden deine Besuche anonym gezählt.';
       }
     }
     btn.addEventListener('click', function () {
