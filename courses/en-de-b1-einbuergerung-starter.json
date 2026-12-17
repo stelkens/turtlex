@@ -1,0 +1,97 @@
+{
+  "format": "turtlex-course",
+  "version": 1,
+  "id": "en-de-b1-einbuergerung-starter",
+  "title": "English → German: Citizenship Test Vocabulary (B1) – Starter (free)",
+  "description": "A free start: the words for basic rights, the state and the separation of powers that you need for the German citizenship test.",
+  "hintLang": "en",
+  "targetLang": "de",
+  "level": "B1",
+  "author": "turtlex",
+  "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/",
+  "subjects": [
+    {
+      "type": "grammar",
+      "name": "🐢B1.Test This course",
+      "text": [
+        "This course teaches the German words you need to understand the questions and answers of the citizenship test (*Einbürgerungstest*) and the test *Leben in Deutschland*.",
+        "It is not a general B1 course, and it does not contain the test questions. Practise the official questions on the website of the Federal Office for Migration and Refugees (BAMF) or in a test app.",
+        "Nouns are learned without articles here, because the goal is to recognise the words in the test.",
+        "Words for people are written in a gender-inclusive way with an underscore, for example *Bürger_in*. The official test questions usually use pair forms instead, for example *Bürger / Bürgerin*. *Bürger_in* and *Bürger / Bürgerin* both mean 'citizen'. The underscore also includes people who are neither men nor women.",
+        "Knowledge blocks like this one explain concepts and history that appear in the next vocabulary set. Not everything in them is needed for the test, but it helps you understand German systems and history better."
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢B1.Test The Basic Law",
+      "text": [
+        "The *Grundgesetz* (Basic Law) is Germany's constitution. It came into force in 1949.",
+        "It begins with the basic rights (*Grundrechte*). Article 1 says: *Die Würde des Menschen ist unantastbar.* Human dignity is inviolable.",
+        "Laws or actions that go against the Basic Law are *verfassungswidrig* (unconstitutional)."
+      ]
+    },
+    {
+      "name": "🐢B1.Test Basic Rights",
+      "words": [
+        { "hint": "Basic Law (constitution)", "answer": "Grundgesetz" },
+        { "hint": "constitution (in general)", "answer": "Verfassung" },
+        { "hint": "basic right", "answer": "Grundrecht" },
+        { "hint": "human dignity", "answer": "Menschenwürde" },
+        { "hint": "inviolable", "answer": "unantastbar" },
+        { "hint": "unconstitutional", "answer": "verfassungswidrig" },
+        { "hint": "freedom of opinion", "answer": "Meinungsfreiheit" },
+        { "hint": "freedom of the press", "answer": "Pressefreiheit" },
+        { "hint": "freedom of religion", "answer": "Religionsfreiheit" },
+        { "hint": "freedom of assembly", "answer": "Versammlungsfreiheit" },
+        { "hint": "freedom of movement", "answer": "Freizügigkeit" },
+        { "hint": "privacy of letters", "answer": "Briefgeheimnis" },
+        { "hint": "asylum", "answer": "Asyl" },
+        { "hint": "equal treatment", "answer": "Gleichbehandlung" }
+      ]
+    },
+    {
+      "name": "🐢B1.Test The State",
+      "words": [
+        { "hint": "state", "answer": "Staat" },
+        { "hint": "federal republic", "answer": "Bundesrepublik" },
+        { "hint": "federal state (system)", "answer": "Bundesstaat" },
+        { "hint": "federal level", "answer": "Bund" },
+        { "hint": "federal state (region)", "answer": "Bundesland" },
+        { "hint": "republic", "answer": "Republik" },
+        { "hint": "monarchy", "answer": "Monarchie" },
+        { "hint": "democracy", "answer": "Demokratie" },
+        { "hint": "dictatorship", "answer": "Diktatur" },
+        { "hint": "rule of law (state)", "answer": "Rechtsstaat" },
+        { "hint": "welfare state", "answer": "Sozialstaat" },
+        { "hint": "state power", "answer": "Staatsgewalt" },
+        { "hint": "sovereignty of the people", "answer": "Volkssouveränität" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢B1.Test Three powers",
+      "text": [
+        "State power is divided into three parts. This is called *Gewaltenteilung* (separation of powers):",
+        "*Legislative*: makes the laws. Mainly the *Bundestag*, together with the *Bundesrat*.",
+        "*Exekutive*: carries out the laws. The government and the administration.",
+        "*Judikative*: judges according to the laws. The courts.",
+        "Germany is a federal state. Tasks are shared between the *Bund* (federal level) and the 16 *Bundesländer*."
+      ]
+    },
+    {
+      "name": "🐢B1.Test State Powers",
+      "words": [
+        { "hint": "separation of powers", "answer": "Gewaltenteilung" },
+        { "hint": "legislative branch", "answer": "Legislative" },
+        { "hint": "executive branch", "answer": "Exekutive" },
+        { "hint": "judicial branch", "answer": "Judikative" },
+        { "hint": "legislation", "answer": "Gesetzgebung" },
+        { "hint": "administration of justice", "answer": "Rechtsprechung" },
+        { "hint": "administration", "answer": "Verwaltung" },
+        { "hint": "government", "answer": "Regierung" },
+        { "hint": "law (written rule)", "answer": "Gesetz" },
+        { "hint": "constitutional body", "answer": "Verfassungsorgan" }
+      ]
+    }
+  ]
+}
