@@ -29,7 +29,7 @@
     },
     {
       "type": "grammar",
-      "name": "🐢A1.1 Grammar: du and Sie",
+      "name": "🐢A1.1 du and Sie",
       "text": [
         "German has different words for 'you'. The choice is about politeness.",
         "*du*: one person you know well, like friends, family or children.",
@@ -41,7 +41,7 @@
     },
     {
       "type": "grammar",
-      "name": "🐢A1.1 Grammar: Gender-neutral",
+      "name": "🐢A1.1 Gender-neutral",
       "text": [
         "turtlex tries to include gender-neutral language.",
         "There are many different versions, and like all language they keep changing. We use common forms, but you may meet others.",
@@ -87,7 +87,7 @@
     },
     {
       "type": "grammar",
-      "name": "🐢A1.1 Grammar: Verb endings",
+      "name": "🐢A1.1 Verb endings",
       "text": [
         "German verbs change their ending depending on who does something.",
         "The basic form you find in a dictionary is called the infinitive, for example *sein* (to be) or *haben* (to have).",

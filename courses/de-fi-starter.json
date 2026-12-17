@@ -30,20 +30,20 @@
     },
     {
       "type": "grammar",
-      "name": "🐢A1.1 Grammatik: sinä und te",
+      "name": "🐢A1.1 sinä und te",
       "text": [
         "Im Finnischen duzt man fast alle, auch Fremde, Lehrende und Vorgesetzte.",
         "*sinä*: du, eine Person.",
         "*te*: ihr, mehrere Personen.",
         "*te* ist zugleich die höfliche Form, also „Sie“, für eine oder mehrere Personen. Man benutzt sie selten, zum Beispiel gegenüber sehr alten Menschen oder in sehr förmlichen Situationen.",
         "Wenn du unsicher bist: Mit *sinä* liegst du im Alltag fast immer richtig.",
-        "Im Alltag spricht man anders, als man schreibt. Die gesprochenen Formen wie *mä* (ich) und *sä* (du) lernst du im Abschnitt „Grammatik: Umgangssprache“.",
+        "Im Alltag spricht man anders, als man schreibt. Die gesprochenen Formen wie *mä* (ich) und *sä* (du) lernst du im Abschnitt „Umgangssprache“.",
         "Abkürzungen in den Hinweisen: Sg. = Singular (eine Person), Pl. = Plural (mehrere Personen)."
       ]
     },
     {
       "type": "grammar",
-      "name": "🐢A1.1 Grammatik: Geschlecht",
+      "name": "🐢A1.1 Geschlecht",
       "text": [
         "Das Finnische hat kein grammatisches Geschlecht. *hän* heißt er, sie und dey.",
         "Auch Personenwörter sind neutral: *opettaja* heißt Lehrer_in, *ystävä* heißt Freund_in. In den Hinweisen benutzen wir deshalb deutsche geschlechtergerechte Formen mit Unterstrich.",
@@ -55,12 +55,12 @@
       "words": [
         { "hint": "ich", "answer": "minä" },
         { "hint": "du", "answer": "sinä" },
+        { "hint": "Sie", "answer": "te" },
         { "hint": "er/sie/dey", "answer": "hän" },
         { "hint": "es", "answer": "se" },
         { "hint": "wir", "answer": "me" },
         { "hint": "ihr", "answer": "te" },
-        { "hint": "sie (Pl.)", "answer": "he" },
-        { "hint": "Sie", "answer": "te" }
+        { "hint": "sie (Pl.)", "answer": "he" }
       ]
     },
     {
@@ -85,14 +85,14 @@
     },
     {
       "type": "grammar",
-      "name": "🐢A1.1 Grammatik: Verbendungen",
+      "name": "🐢A1.1 Verbendungen",
       "text": [
         "Finnische Verben bekommen eine Endung, die zeigt, wer etwas tut:",
         "*-n* (ich)",
         "*-t* (du)",
         "langer Vokal oder keine Endung (er/sie/dey)",
         "*-mme* (wir)",
-        "*-tte* (ihr/Sie)",
+        "*-tte* (ihr)",
         "*-vat* oder *-vät* (sie Pl.)",
         "Weil die Endung die Person schon zeigt, lässt man *minä*, *sinä*, *me* und *te* oft weg: *olen* heißt „ich bin“. In diesem Kurs schreiben wir die Pronomen mit, damit du sie lernst.",
         "*olla* (sein) ist unregelmäßig. Lerne es am besten auswendig."
@@ -107,13 +107,12 @@
         { "hint": "es ist", "answer": "se on" },
         { "hint": "wir sind", "answer": "me olemme" },
         { "hint": "ihr seid", "answer": "te olette" },
-        { "hint": "sie sind (Pl.)", "answer": "he ovat" },
-        { "hint": "Sie sind", "answer": "te olette" }
+        { "hint": "sie sind (Pl.)", "answer": "he ovat" }
       ]
     },
     {
       "type": "grammar",
-      "name": "🐢A1.1 Grammatik: Umgangssprache",
+      "name": "🐢A1.1 Umgangssprache",
       "text": [
         "Gesprochenes Finnisch (*puhekieli*) unterscheidet sich stark von der Schriftsprache. Im Alltag hörst du fast nur diese Formen:",
         "*mä oon* = ich bin (*minä olen*)",
