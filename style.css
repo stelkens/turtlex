@@ -781,7 +781,7 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
 #grammar-text p { margin: 0 0 12px; font-size: 1.05rem; line-height: 1.6; }
 #grammar-text em { color: #1d4f91; font-weight: 700; font-style: normal; }   /* foreign words: blue and bold, not italic */
 @media (max-width: 600px) { #grammar-dialog { width: 94vw; } #grammar-text { max-height: 52vh; } }
-#grammar-text, #grammar-title { text-align: left; }
+#grammar-text, #grammar-title { text-align: start; }   /* start = left, and right for right-to-left languages */
 
 /* ---- phone: keep windows and buttons clear of the browser bar and the system buttons at the bottom ---- */
 :root { --bottom-gap: 0px; }
@@ -799,6 +799,11 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
     position: sticky; bottom: var(--bottom-gap); z-index: 3; background: var(--page-bg);
     padding: 8px 0; box-shadow: 0 var(--bottom-gap) 0 var(--page-bg);
   }
+  /* stage 2 (connect the words): no scrolling. The Stop button sits at the bottom, about 2 cm above the screen edge,
+     and the word buttons shrink to fill the space above it */
+  #new-dialog.connect[open] { padding-bottom: var(--bottom-gap); overflow: hidden; }
+  #new-dialog.connect #new-content { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  #new-dialog.connect > .actions { position: static; box-shadow: none; margin-top: auto; }
   /* box window: a sheet that floats above the bottom gap */
   #box-dialog[open] { border-radius: 16px; max-height: calc(100dvh - var(--bottom-gap) - 16px) !important; }
   /* the sheet of a circle on the map */
@@ -859,3 +864,7 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
 /* the menu of "Share your own words": two big buttons one above the other */
 .share-choice { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
 .share-choice button { width: 100%; padding: 14px 16px; font-size: 1.05rem; }
+
+/* small flags in the list of courses */
+.flag { display: inline-block; vertical-align: -2px; line-height: 0; }
+.flag svg { border: 1px solid rgba(0, 0, 0, 0.25); border-radius: 2px; }

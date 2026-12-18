@@ -99,7 +99,7 @@ const LANGUAGES = {
   kk: { name: "Kazakh", dir: "ltr" },
   km: { name: "Khmer", dir: "ltr" },
   ko: { name: "Korean", dir: "ltr" },
-  ku: { name: "Kurdish", dir: "rtl" },
+  ku: { name: "Kurdish (Kurmanji)", dir: "ltr" },   // Kurmanji is written in the Latin alphabet
   ky: { name: "Kyrgyz", dir: "ltr" },
   lo: { name: "Lao", dir: "ltr" },
   lv: { name: "Latvian", dir: "ltr" },
@@ -108,6 +108,7 @@ const LANGUAGES = {
   ms: { name: "Malay", dir: "ltr" },
   ml: { name: "Malayalam", dir: "ltr" },
   mt: { name: "Maltese", dir: "ltr" },
+  mnk: { name: "Mandinka", dir: "ltr" },
   mr: { name: "Marathi", dir: "ltr" },
   mn: { name: "Mongolian", dir: "ltr" },
   ne: { name: "Nepali", dir: "ltr" },
@@ -1600,7 +1601,7 @@ function startNewWords(topic) {
     return;
   }
   session = { topic, words: pickSessionWords(topic), stage: 1, index: 0 };
-  newDialog.classList.remove("finished");
+  newDialog.classList.remove("finished", "connect");
   newDialog.showModal();
   renderStage();
 }
@@ -1620,6 +1621,7 @@ document.querySelector("#open-new").addEventListener("click", (e) => {
 function renderStage() {
   const content = document.querySelector("#new-content");
   content.innerHTML = "";
+  newDialog.classList.toggle("connect", session.stage === 2);   // stage 2: the buttons fill the space above the Stop button
   document.querySelector("#new-msg").textContent = "";
   document.querySelector("#new-progress").textContent = "";
   document.querySelector("#new-title").textContent =
@@ -2416,6 +2418,34 @@ function parseCourse(text) {
 
 const langPairName = (h, t) => LANGUAGES[h].name + " → " + LANGUAGES[t].name;
 
+// Small flags for the course list (own drawings, so they look the same on every device).
+// A language without a fitting flag (Arabic, Kurdish ...) gets none.
+const FLAG_SVG = {
+  en: '<rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="12"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="7"/>',
+  de: '<rect width="60" height="13.4" fill="#000"/><rect y="13.3" width="60" height="13.4" fill="#DD0000"/><rect y="26.6" width="60" height="13.4" fill="#FFCE00"/>',
+  fr: '<rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/>',
+  ru: '<rect width="60" height="13.4" fill="#fff"/><rect y="13.3" width="60" height="13.4" fill="#0039A6"/><rect y="26.6" width="60" height="13.4" fill="#D52B1E"/>',
+  fi: '<rect width="60" height="40" fill="#fff"/><rect x="16" width="10" height="40" fill="#003580"/><rect y="15" width="60" height="10" fill="#003580"/>',
+  fa: '<rect width="60" height="13.4" fill="#239F40"/><rect y="13.3" width="60" height="13.4" fill="#fff"/><rect y="26.6" width="60" height="13.4" fill="#DA0000"/>',
+  mnk: '<rect width="60" height="13" fill="#CE1126"/><rect y="13" width="60" height="2" fill="#fff"/><rect y="15" width="60" height="10" fill="#0C1C8C"/><rect y="25" width="60" height="2" fill="#fff"/><rect y="27" width="60" height="13" fill="#3A7728"/>'
+};
+// the flag of a language as an element (an empty text when there is none)
+function flagEl(code) {
+  if (!FLAG_SVG[code]) return document.createTextNode("");
+  const span = document.createElement("span");
+  span.className = "flag";
+  span.innerHTML = '<svg viewBox="0 0 60 40" width="20" height="13" aria-hidden="true">' + FLAG_SVG[code] + "</svg>";
+  return span;
+}
+// "[flag] English → [flag] German" for the list of courses
+function langPairEl(h, t) {
+  const el = document.createElement("span");
+  el.append(flagEl(h), " " + LANGUAGES[h].name + " → ", flagEl(t), " " + LANGUAGES[t].name);
+  return el;
+}
+// a license without the web address (the full text is in the course file)
+const shortLicense = (text) => String(text || "").replace(/\s*[–-]\s*https?:\/\/\S+/g, "").replace(/https?:\/\/\S+/g, "").trim();
+
 // Opens the window of the courses and loads the list from the site (courses/index.json).
 async function openCourseWindow() {
   document.querySelector("#course-text").value = "";
@@ -2444,7 +2474,9 @@ async function openCourseWindow() {
     title.textContent = String(c.title || c.id || c.file);
     const meta = document.createElement("div");
     meta.className = "settings-note";
-    meta.textContent = [langPairName(c.hintLang, c.targetLang), c.level, c.author && "by " + c.author, c.license].filter(Boolean).join(" · ");
+    const metaParts = [c.level, c.author && "by " + c.author, shortLicense(c.license)].filter(Boolean);
+    meta.append(langPairEl(c.hintLang, c.targetLang));
+    if (metaParts.length) meta.append(" · " + metaParts.join(" · "));
     info.append(title, meta);
     if (c.description) { const d = document.createElement("div"); d.textContent = String(c.description); info.appendChild(d); }
     const btn = document.createElement("button");
@@ -3496,7 +3528,9 @@ function writeGrammarText(el, text) {
 
 function renderGrammar() {
   const { node, pages, page } = gramView;
-  document.querySelector("#grammar-title").textContent = node.name;
+  const gTitle = document.querySelector("#grammar-title");
+  gTitle.textContent = node.name;
+  tagText(gTitle, "hint");   // grammar is written in the language of the hints (right to left for Arabic, Persian ...)
   const counter = document.querySelector("#grammar-page");
   counter.textContent = pages.length > 1 ? "Page " + (page + 1) + " / " + pages.length : "";
   counter.hidden = pages.length <= 1;
@@ -3504,6 +3538,7 @@ function renderGrammar() {
   body.innerHTML = "";
   for (const para of pages[page]) {
     const p = document.createElement("p");
+    tagText(p, "hint");
     writeGrammarText(p, para);
     body.appendChild(p);
   }
@@ -3907,8 +3942,9 @@ const KB_DIGITS = { n: "1 2 3 4 5 6 7 8 9 0 - '", s: "! @ # $ % ^ & * ( ) _ \"" 
 
 // Latin QWERTY layout plus a row of extra letters of the language
 function latinLayout(extra) {
-  const rows = [KB_DIGITS, { n: "q w e r t y u i o p" }, { n: "a s d f g h j k l" }, { n: "z x c v b n m , ." }];
-  if (extra) rows.push({ n: extra });
+  const rows = [KB_DIGITS, { n: "q w e r t y u i o p" }, { n: "a s d f g h j k l" }, { n: "z x c v b n m , . ? /" }];
+  // "|" in the extra letters starts a new row
+  if (extra) for (const part of extra.split("|")) rows.push({ n: part.trim() });
   return { rows };
 }
 
@@ -3916,7 +3952,7 @@ function latinLayout(extra) {
 const KB_EXTRA = {
   af: "ê è é ë ï ô ö û", az: "ə ç ğ ı ö ş ü", ca: "à é è í ï ò ó ú ü ç", cs: "á č ď é ě í ň ó ř š ť ú ů ý ž",
   cy: "â ê î ô û ŵ ŷ", da: "æ ø å", es: "á é í ó ú ü ñ ¿ ¡", et: "ä ö õ ü š ž", eu: "ñ ç", fi: "å ä ö",
-  fr: "é è ê ë à â ç î ï ô ù û ü œ æ ÿ", ga: "á é í ó ú", gl: "á é í ó ú ü ñ", hr: "č ć đ š ž", hu: "á é í ó ö ő ú ü ű",
+  fr: "é è ê ë à â ç î ï ô | ù û ü œ æ ÿ ä ö · –", ku: "ê î û ç ş –", mnk: "ŋ ñ", ga: "á é í ó ú", gl: "á é í ó ú ü ñ", hr: "č ć đ š ž", hu: "á é í ó ö ő ú ü ű",
   is: "á é í ó ú ý þ æ ö ð", it: "à è é ì í ò ó ù ú", lt: "ą č ę ė į š ų ū ž", lv: "ā č ē ģ ī ķ ļ ņ š ū ž",
   mt: "ċ ġ ħ ż", nl: "é è ë ï ó ö ü", no: "æ ø å", pl: "ą ć ę ł ń ó ś ź ż", pt: "á à â ã ç é ê í ó ô õ ú",
   ro: "ă â î ș ț", sk: "á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž", sl: "č š ž", sv: "å ä ö", tk: "ä ç ž ň ö ş ü ý",
@@ -3942,8 +3978,23 @@ const KB_LAYOUTS = {
     { n: "ذ 1 2 3 4 5 6 7 8 9 0 - =", s: "ّ ! @ # $ % ^ & * ) ( _ +" },
     { n: "ض ص ث ق ف غ ع ه خ ح ج د", s: "َ ً ُ ٌ لإ إ ‘ ÷ × ؛ < >" },
     { n: "ش س ي ب ل ا ت ن م ك ط", s: "ِ ٍ ] [ لأ أ ـ ، / : \"" },
-    { n: "ئ ء ؤ ر لا ى ة و ز ظ", s: "~ ْ } { لآ آ ’ , . ؟" }] }
+    { n: "ئ ء ؤ ر لا ى ة و ز ظ", s: "~ ْ } { لآ آ ’ , . ؟" },
+    { n: "– / ."}] }
 };
+// Russian (the usual ЙЦУКЕН layout)
+KB_LAYOUTS.ru = { rows: [
+  { n: "ё 1 2 3 4 5 6 7 8 9 0 - =", s: "Ё ! \" № ; % : ? * ( ) _ +" },
+  { n: "й ц у к е н г ш щ з х ъ" },
+  { n: "ф ы в а п р о л д ж э" },
+  { n: "я ч с м и т ь б ю . /", s: "Я Ч С М И Т Ь Б Ю , /" },
+  { n: "– ' ;" }] };
+// Persian: the first letters are in the places of the usual Persian keyboard. The key ZWNJ is the half space (zero-width non-joiner)
+KB_LAYOUTS.fa = { rows: [
+  { n: "1 2 3 4 5 6 7 8 9 0 - =", s: "! ٬ ٫ ﷼ ٪ × ، * ( ) ـ +" },
+  { n: "ض ص ث ق ف غ ع ه خ ح ج چ", s: "ْ ٌ ٍ ً ُ ِ َ ّ ] [ } {" },
+  { n: "ش س ی ب ل ا ت ن م ک گ", s: "ؤ ئ ي إ أ آ ة » « ؛ :" },
+  { n: "ظ ط ز ژ ر ذ د پ و ." },
+  { n: "\u200c ، ؟ / ء – ' ( )" }] };
 for (const code of Object.keys(KB_EXTRA)) {
   if (!KB_LAYOUTS[code]) KB_LAYOUTS[code] = latinLayout(KB_EXTRA[code]);
 }
@@ -4060,8 +4111,9 @@ function createKeyboard(input, getSide) {
       const r = document.createElement("div");
       r.className = "osk-row";
       for (const k of kbRowKeys(row, shift, lang)) {
-        const label = /\p{M}/u.test(k) ? "◌" + k : k;   // a mark alone is shown on a dotted circle
+        const label = k === "\u200c" ? "½" : /\p{M}/u.test(k) ? "◌" + k : k;   // a mark alone is shown on a dotted circle
         const b = addKey(r, label, "", () => kbInsert(current, k), k);
+        if (k === "\u200c") b.title = "Half space (zero-width non-joiner)";
         b.lang = lang === "other" ? "" : lang;
       }
       keysBox.appendChild(r);
