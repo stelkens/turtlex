@@ -1,6 +1,6 @@
-# Turtlex
+# turtlex
 
-Turtlex is a small vocabulary trainer in the style of Wordle. You see a word (the *hint*, in the language you know), type its translation (the *answer*, in the language you learn) and get colored feedback for every letter. Words move between learning boxes (Leitner system): words you know well show up less often, words you struggle with show up more often.
+turtlex is a small vocabulary trainer in the style of Wordle. You see a word (the *hint*, in the language you know), type its translation (the *answer*, in the language you learn) and get colored feedback for every letter. Words move between learning boxes (Leitner system): words you know well show up less often, words you struggle with show up more often.
 
 It runs completely in the browser. There is no account and no server: your words and your progress are stored in your own browser (`localStorage`).
 
@@ -50,7 +50,7 @@ cat [Tab] Katze
 - A **subject** groups words (for example "Body" or "Animals"). A subject holds **5 to 15 words**, and a new subject needs at least 5 words in its first chunk. If a subject is full, the overflow goes into the next one automatically ("Basic" becomes "Basic 2" and so on).
 - Only an identical pair (hint **and** answer, upper/lower case ignored) is a duplicate. The same hint or the same answer with a different partner is fine, so you can have `you ; du` and `you ; Sie` in one subject. Emojis work as hints or answers.
 - After **Add** you land on the map, and the turtle shows the new circle.
-- The button **Add a course** (top right of the window) adds a whole course at once, see [Courses](#courses).
+- The button **Add a course** (top right of the window) adds a whole course at once, see [Courses](#courses). Next to it, **Share your own words** adds the list of a friend and exports your own words, see [Sharing your own words](#sharing-your-own-words).
 - The buttons **Cancel**, **Keyboard** and **Add** sit directly under the text field, so they stay in reach when the on-screen keyboard is open.
 
 Open **Show all words** to see everything, sort it, search it, filter it by **subject** (drop-down "All subjects"), edit hints, answers and subjects, and delete words. Reverse cards can be edited and deleted too.
@@ -64,7 +64,7 @@ New words start in box 0. The button **New words** starts a session with up to 5
 3. **Write the word**: type the word; the letters are shown as clickable tiles to help.
 4. **Final test**: like the normal game. Words you get right in at most 3 tries move to box 1. The others repeat stages 3 and 4.
 
-Words that share a hint or an answer are never put into the same session. This check is as strict as the game: `sie` and `Sie` are different words and may appear together. The button is locked when there are no new words, or when box 1 already has **25 or more** words. Practice first, then add new ones.
+Words that share a hint or an answer are never put into the same session. This check is as strict as the game: `sie` and `Sie` are different words and may appear together. The button is locked when there are no new words, or when box 1 already has **30 or more** words (one more for every 10 words above 100 vocabulary words). Practice first, then add new ones.
 
 ## Overview (the map)
 
@@ -88,10 +88,10 @@ A **course** is a ready-made list of subjects and grammar points in learning ord
 - The window lists the **free starter courses** of this site (with language pair, level, author and license). Press **Add**.
 - A bought or downloaded course is added from a **file** (Choose file) or by pasting its text.
 - A course is **added**, nothing is replaced: new subjects and grammar points follow at the end of your map, in the course order, and everything starts in box 0.
-- **Language pair:** if your list is empty, the languages are set to the ones of the course. If you already have words in another language pair, Turtlex asks first and offers to **start a new list** for the course. A backup file of the old list is saved first (you can untick this, see Import / Export), so you can come back later with Import.
+- **Language pair:** if your list is empty, the languages are set to the ones of the course. If you already have words in another language pair, turtlex asks first and offers to **start a new list** for the course. A backup file of the old list is saved first (you can untick this, see Import / Export), so you can come back later with Import.
 - **Words you already have** (same hint and answer) are **not duplicated**: if you wrote them yourself, they move into the course subject and keep their box. A subject you emptied this way leaves the map (grammar points stay in place), a subject that became smaller than 5 words can be filled up with Add Vocabulary.
 - **Same subject name:** your own subject is never touched. The subject of the course gets a number, for example "Food (2)".
-- **Starter and full course:** if a full course is built on a starter (`"extends"` in the course file), Turtlex recognizes the starter. Its subjects, grammar points and your progress stay as they are, and only the new parts are added behind it. This also works the other way round: adding the starter to a full course changes nothing.
+- **Starter and full course:** if a full course is built on a starter (`"extends"` in the course file), turtlex recognizes the starter. Its subjects, grammar points and your progress stay as they are, and only the new parts are added behind it. This also works the other way round: adding the starter to a full course changes nothing.
 - A window at the end shows what was added, moved or kept.
 - A file that is a backup is refused here, and a course file is refused in Import / Export, with a hint where it belongs.
 
@@ -120,6 +120,16 @@ A course is a JSON file. Subjects hold 5 to 15 word pairs (`hint` and `answer`).
 ```
 
 The free starters live in the folder `courses/` of this repository. Add a file there and list it in `courses/index.json` to show it in the window. The list needs the page to be served by a web server (GitHub Pages is fine); when the page is opened as a plain file, use **Choose file** instead.
+
+### Sharing your own words
+
+The button **Share your own words** (next to **Add a course** in Add Vocabulary) opens a small window with two buttons. **Add a list from a friend** opens a window for a file or pasted text, just like a course. **Export your own words** opens a window that turns the subjects you wrote yourself into a file. Both have a Back button. Give it a title (description, level, author and credit are optional) and press **Export your own words**. The file is saved as `<hint>_<target>_turtlex_course_<title>.json`; pass it on to friends, who add it in the same window. Only your own words are included: subjects that came from a course, reverse cards, grammar points and your progress are never exported. Only subjects with 5 to 15 words are exported; the others are left out and the window names them. Every export keeps the same course id, so a newer file from you is recognized as an update. Before every export you have to tick a box confirming that the words are your own, or free of copyright, and that you are allowed to share them.
+
+**Group lists:** a list made this way can be worked on together. Friends add the file, add words to the same subjects and export it again with the same list id. When the file comes back, the new words are added to the matching subjects (no `(2)` subjects, progress stays). Words from a shared list (id starts with `shared-`) can be passed on; words from real turtlex courses never can. Deleted or changed words are not passed on, and a subject still holds at most 15 words.
+
+## FAQ
+
+`faq.html` is a plain page with folding questions (no script). It is linked at the bottom of the app next to Privacy and Imprint. To add a question, copy one `<details>` block in the file.
 
 ## Silver and gold
 
