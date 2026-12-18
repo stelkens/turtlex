@@ -10,7 +10,7 @@
    "targetLang": "de",
    "level": "A1",
    "author": "turtlex",
-   "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/"
+   "license": "CC BY-NC 4.0"
   },
   {
    "file": "de-fi-starter.json",
@@ -21,7 +21,18 @@
    "targetLang": "fi",
    "level": "A1",
    "author": "turtlex",
-   "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/"
+   "license": "CC BY-NC 4.0"
+  },
+  {
+   "file": "en-de-b1-einbuergerung-starter.json",
+   "id": "en-de-b1-einbuergerung-starter",
+   "title": "English → German: Citizenship Test Vocabulary (B1) – Starter (free)",
+   "description": "A free start: the words for basic rights, the state and the separation of powers that you need for the German citizenship test.",
+   "hintLang": "en",
+   "targetLang": "de",
+   "level": "B1",
+   "author": "turtlex",
+   "license": "CC BY-NC 4.0"
   }
  ]
 }
