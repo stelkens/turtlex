@@ -1488,7 +1488,11 @@ listDialog.addEventListener("close", () => {
 // Stage 3: write the word  Stage 4: final test (the normal game)
 
 const NEW_SESSION_SIZE = 5;   // how many new words are learned per session
-const BOX1_LIMIT = 25;        // the button is locked when box 1 already has this many words
+// The button is locked when box 1 already has this many words: 30, and one more for every 10 words above 100 (own words, no reverse cards)
+function box1Limit() {
+  const total = words.filter((w) => !w.rev).length;
+  return 30 + Math.floor(Math.max(0, total - 100) / 10);
+}
 const STAGE_NAMES = ["", "Read out loud", "Connect the words", "Write the word", "Final test"];
 
 const newDialog = document.querySelector("#new-dialog");
@@ -1527,8 +1531,8 @@ function newWordsAvailability() {
   if (fresh === 0) {
     return { ok: false, text: "No new words yet. Add some with \"Add Vocabulary\"." };
   }
-  if (box1 >= BOX1_LIMIT) {
-    return { ok: false, text: "Box 1 has " + box1 + " words. Practice those first (needs fewer than " + BOX1_LIMIT + ")." };
+  if (box1 >= box1Limit()) {
+    return { ok: false, text: "Box 1 has " + box1 + " words. Practice some of them first, then you can learn new words again (limit: " + box1Limit() + ")." };
   }
   // a topic needs at least TOPIC_MIN words before it can be learned
   const topic = nextNewTopic();
@@ -1697,11 +1701,9 @@ function renderConnect(content, next) {
       const el = document.createElement("button");
       el.textContent = side === "left" ? w.hint : w.target;
       tagText(el, side === "left" ? "hint" : "target");
+      el.classList.add("connect-btn");   // the size is set by fitConnect() below
       el.style.display = "block";
       el.style.width = "100%";
-      el.style.margin = "8px 0";
-      el.style.padding = "16px 10px";
-      el.style.fontSize = "1.5em";
       const b = { w, side, el, done: false };
       el.onclick = () => pressed(b);
       items.push(b);
@@ -1766,6 +1768,33 @@ function renderConnect(content, next) {
   grid.appendChild(column(shuffle(session.words), "left"));
   grid.appendChild(column(shuffle(session.words), "right"));
   content.appendChild(grid);
+  fitConnect(grid);
+  // the window may change its size (phone turned, keyboard): fit again
+  const refit = () => { if (grid.isConnected) fitConnect(grid); else window.removeEventListener("resize", refit); };
+  window.addEventListener("resize", refit);
+}
+
+// Makes the buttons of "Connect the words" as big as the screen allows, without scrolling:
+// the sizes get smaller step by step until the Stop button is in view.
+const CONNECT_SIZES = [
+  { pad: 16, margin: 8, font: 1.5 },
+  { pad: 12, margin: 6, font: 1.3 },
+  { pad: 9, margin: 5, font: 1.15 },
+  { pad: 6, margin: 4, font: 1.0 },
+  { pad: 4, margin: 3, font: 0.9 },
+  { pad: 3, margin: 2, font: 0.8 }
+];
+function fitConnect(grid) {
+  const content = document.querySelector("#new-content");
+  const buttons = grid.querySelectorAll(".connect-btn");
+  for (const size of CONNECT_SIZES) {
+    for (const el of buttons) {
+      el.style.margin = size.margin + "px 0";
+      el.style.padding = size.pad + "px 6px";
+      el.style.fontSize = size.font + "em";
+    }
+    if (content.scrollHeight <= content.clientHeight + 1) return;
+  }
 }
 
 // How stage 3 and 4 work together:
@@ -2152,7 +2181,7 @@ function parseBackup(text) {
     return { error: 'This is a course, not a backup. Use "Add a course" in the window Add Vocabulary.' };
   }
   if (!data || (data.app !== "turtlex" && data.app !== "wocable") || !Array.isArray(data.words)) {
-    return { error: "This does not look like a Turtlex backup." };
+    return { error: "This does not look like a turtlex backup." };
   }
   const oldFormat = !(Number(data.version) >= 2);
 
@@ -2229,9 +2258,9 @@ document.querySelector("#backup-close").addEventListener("click", () => backupDi
 
 // Downloads the backup text as a file. The name starts with the language pair, for example de_en_turtlex_export_2026-12-14.json.
 // Returns the file name, or "" when no download is possible here.
-function downloadBackupFile(text) {
+function downloadBackupFile(text, fileName) {
   try {
-    const name = settings.hintLang + "_" + settings.targetLang + "_turtlex_export_" + new Date().toISOString().slice(0, 10) + ".json";
+    const name = fileName || settings.hintLang + "_" + settings.targetLang + "_turtlex_export_" + new Date().toISOString().slice(0, 10) + ".json";
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
@@ -2331,7 +2360,11 @@ document.querySelector("#backup-import").addEventListener("click", () => {
 // A course is a file (format "turtlex-course") with subjects (5 to 15 word pairs each) and grammar points, in learning order.
 // Adding a course never replaces your words: new subjects go to the end of the map, words you already have are skipped.
 const courseDialog = document.querySelector("#course-dialog");
-const courseMsg = (text) => { document.querySelector("#course-msg").textContent = text; };
+const shareDialog = document.querySelector("#share-dialog");     // the menu with two buttons
+const friendDialog = document.querySelector("#friend-dialog");   // add a list from a friend
+const exportDialog = document.querySelector("#export-dialog");   // export your own words
+// one message line in each of the two windows (courses / shared lists)
+const courseMsg = (text) => { document.querySelector("#course-msg").textContent = text; document.querySelector("#share-msg").textContent = text; };
 
 // Checks the course text. Returns {course} (cleaned) or {error: "..."}. Nothing is changed here.
 function parseCourse(text) {
@@ -2340,7 +2373,7 @@ function parseCourse(text) {
   if (data && (data.app === "turtlex" || data.app === "wocable") && Array.isArray(data.words)) {
     return { error: "This is a backup, not a course. Use Import / Export (top right) to restore a backup." };
   }
-  if (!data || data.format !== "turtlex-course") return { error: "This does not look like a Turtlex course." };
+  if (!data || data.format !== "turtlex-course") return { error: "This does not look like a turtlex course." };
   if (Number(data.version) !== 1) return { error: "This course has a version that this page does not know (" + data.version + ")." };
   const str = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
   const id = str(data.id);
@@ -2467,6 +2500,7 @@ async function startCourseImport(text) {
     applyLanguageToPage();
   }
   const report = mergeCourse(course);
+  adoptSharedId(course);
   report.switched = switched;
   report.fresh = fresh;
   lastWord = null;
@@ -2475,6 +2509,9 @@ async function startCourseImport(text) {
   updateView();
   if (fresh || switched) newGame();
   if (courseDialog.open) courseDialog.close();
+  if (shareDialog.open) shareDialog.close();
+  if (friendDialog.open) friendDialog.close();
+  if (exportDialog.open) exportDialog.close();
   document.querySelector("#vocab-dialog").close();
   showPage("map");
   showCourseReport(course, report);
@@ -2578,7 +2615,7 @@ function mergeCourse(course) {
       seen.add(key);
       const have = byPair.get(key);
       if (!have) { fresh.push(w); continue; }
-      if (have.course) {   // a word of a course (this one, its starter, or another): it stays where it is
+      if (have.course && (family.has(have.course) || !have.course.startsWith(SHARED_PREFIX))) {   // a word of a course (this one, its starter, or another): it stays where it is. (A word of a shared list counts as your own.)
         if (family.has(have.course)) have.course = course.id;
         continue;
       }
@@ -2635,6 +2672,108 @@ function mergeCourse(course) {
   return rep;
 }
 
+
+// ---------- export your own words as a course ----------
+// Makes a course file (format "turtlex-course") from the subjects you wrote yourself, to give to friends.
+// Never included: words that came from a course (also words you moved into a course subject), reverse cards, progress.
+// A subject that contains words of a course is left out completely; so are subjects with fewer than 5 or more than 15 words.
+const EXPORT_KEY = "wocable-export";
+const EXPORT_DEFAULT_LICENSE = "Shared by a turtlex user";
+function loadExportMeta() {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(EXPORT_KEY)) || {}; } catch (err) { m = {}; }
+  const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+  return {
+    id: typeof m.id === "string" && /^[a-z0-9-]{6,40}$/.test(m.id) ? m.id : "shared-" + Math.random().toString(36).slice(2, 10),   // the same id for every export: an update from you is recognized
+    title: str(m.title, 80), desc: str(m.desc, 200), level: str(m.level, 10), author: str(m.author, 60),
+    license: typeof m.license === "string" ? m.license.slice(0, 200) : EXPORT_DEFAULT_LICENSE
+  };
+}
+function saveExportMeta(m) { try { localStorage.setItem(EXPORT_KEY, JSON.stringify(m)); } catch (err) { /* ignore */ } }
+
+// What would be exported: {subjects: [{name, words}], fromCourse: [names], size: [{name, count}]}
+// Words of a shared list (id "shared-...", made by a turtlex user) may be shared on; words of a real course may not
+function isSharedWord(w) { return !w.course || w.course.startsWith(SHARED_PREFIX); }
+const SHARED_PREFIX = "shared-";
+
+// Importing a shared list: your next export uses its id (and title), so friends get your changes as an update of the same list
+function adoptSharedId(course) {
+  if (!course.id.startsWith(SHARED_PREFIX)) return;
+  const m = loadExportMeta();
+  m.id = course.id;
+  m.title = course.title;
+  if (!m.desc) m.desc = course.description || "";
+  saveExportMeta(m);
+}
+
+function exportPlan() {
+  const plan = { subjects: [], fromCourse: [], size: [] };
+  for (const name of topicNames()) {
+    const list = words.filter((w) => !w.rev && w.topic.toLowerCase() === name.toLowerCase());
+    if (!list.every(isSharedWord)) { plan.fromCourse.push(name); continue; }
+    if (list.length < TOPIC_MIN || list.length > TOPIC_MAX) { plan.size.push({ name, count: list.length }); continue; }
+    plan.subjects.push({ name, words: list.map((w) => ({ hint: w.hint, answer: w.target })) });
+  }
+  return plan;
+}
+
+// Fills the information line (what can be exported, what not)
+function showExportInfo() {
+  const plan = exportPlan();
+  const count = plan.subjects.reduce((n, s) => n + s.words.length, 0);
+  const parts = [];
+  if (plan.subjects.length) parts.push("Can be exported: " + plan.subjects.length + (plan.subjects.length === 1 ? " subject" : " subjects") + " with " + count + (count === 1 ? " word." : " words."));
+  else parts.push("Nothing to export yet: you need subjects with " + TOPIC_MIN + " to " + TOPIC_MAX + " words that you wrote yourself.");
+  if (plan.fromCourse.length) parts.push("Not included (from a course): " + plan.fromCourse.join(", ") + ".");
+  if (plan.size.length) parts.push("Not included (a subject needs " + TOPIC_MIN + " to " + TOPIC_MAX + " words): " + plan.size.map((s) => s.name + " (" + s.count + ")").join(", ") + ".");
+  document.querySelector("#export-info").textContent = parts.join(" ");
+  return plan;
+}
+
+function fillExportForm() {
+  const m = loadExportMeta();
+  document.querySelector("#export-title").value = m.title;
+  document.querySelector("#export-desc").value = m.desc;
+  document.querySelector("#export-level").value = m.level;
+  document.querySelector("#export-author").value = m.author;
+  document.querySelector("#export-license").value = m.license;
+  document.querySelector("#export-msg").textContent = "";
+  document.querySelector("#export-confirm").checked = false;
+  showExportInfo();
+}
+
+document.querySelector("#export-course").addEventListener("click", () => {
+  const msg = document.querySelector("#export-msg");
+  const val = (id) => document.querySelector(id).value.replace(/\s+/g, " ").trim();
+  const m = loadExportMeta();
+  m.title = val("#export-title"); m.desc = val("#export-desc"); m.level = val("#export-level"); m.author = val("#export-author"); m.license = val("#export-license");
+  saveExportMeta(m);
+  const plan = showExportInfo();
+  if (!m.title) { msg.textContent = "Please give your course a title."; document.querySelector("#export-title").focus(); return; }
+  if (!plan.subjects.length) { msg.textContent = "There is nothing to export yet."; return; }
+  // the person has to confirm every time that sharing these words is allowed
+  const confirmBox = document.querySelector("#export-confirm");
+  if (!confirmBox.checked) { msg.textContent = "Please tick the box to confirm you may share these words."; confirmBox.focus(); return; }
+  const course = {
+    format: "turtlex-course", version: 1, id: m.id, title: m.title, description: m.desc,
+    hintLang: settings.hintLang, targetLang: settings.targetLang, level: m.level, author: m.author, license: m.license,
+    subjects: plan.subjects
+  };
+  const text = JSON.stringify(course, null, 2);
+  if (parseCourse(text).error) { msg.textContent = "The course could not be made: " + parseCourse(text).error; return; }   // should not happen
+  const slug = m.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "course";
+  const name = downloadBackupFile(text, settings.hintLang + "_" + settings.targetLang + "_turtlex_course_" + slug + ".json");
+  const count = plan.subjects.reduce((n, s) => n + s.words.length, 0);
+  if (name) {
+    // the exported words now belong to this shared list: an update that comes back from a friend finds its subjects again
+    const exported = new Set(plan.subjects.map((s) => s.name.toLowerCase()));
+    for (const w of words) if (!w.rev && !w.course && exported.has(w.topic.toLowerCase())) w.course = m.id;
+    saveWords();
+    confirmBox.checked = false;
+  }   // the next export asks again
+  msg.textContent = name ? "Saved " + name + ": " + plan.subjects.length + (plan.subjects.length === 1 ? " subject, " : " subjects, ") + count + (count === 1 ? " word." : " words.") : "The file could not be saved.";
+});
+
 // The window after the import: what was added and what was skipped.
 function showCourseReport(course, rep) {
   const body = document.querySelector("#course-done-body");
@@ -2673,6 +2812,46 @@ function showCourseReport(course, rep) {
 document.querySelector("#course-done-close").addEventListener("click", () => document.querySelector("#course-done-dialog").close());
 document.querySelector("#open-course").addEventListener("click", openCourseWindow);
 document.querySelector("#course-close").addEventListener("click", () => courseDialog.close());
+
+// ---- the window "Share your own words": add the list of a friend / export your own words
+document.querySelector("#open-share").addEventListener("click", () => {
+  courseMsg("");
+  shareDialog.showModal();
+});
+document.querySelector("#share-close").addEventListener("click", () => shareDialog.close());
+// the two windows behind the menu: each has a Back button that returns to the menu
+function openShareSub(dialog) {
+  courseMsg("");
+  shareDialog.close();
+  dialog.showModal();
+}
+function backToShareMenu(dialog) {
+  dialog.close();
+  shareDialog.showModal();
+}
+document.querySelector("#open-friend").addEventListener("click", () => {
+  document.querySelector("#share-text").value = "";
+  openShareSub(friendDialog);
+});
+document.querySelector("#open-export").addEventListener("click", () => {
+  fillExportForm();
+  openShareSub(exportDialog);
+});
+document.querySelector("#friend-back").addEventListener("click", () => backToShareMenu(friendDialog));
+document.querySelector("#export-back").addEventListener("click", () => backToShareMenu(exportDialog));
+document.querySelector("#share-from-text").addEventListener("click", () => {
+  courseMsg("");
+  const text = document.querySelector("#share-text").value.trim();
+  if (!text) { courseMsg("Paste the list text or choose a file first."); return; }
+  startCourseImport(text);
+});
+document.querySelector("#share-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  courseMsg("");
+  startCourseImport(await file.text());
+});
 document.querySelector("#course-from-text").addEventListener("click", () => {
   courseMsg("");
   const text = document.querySelector("#course-text").value.trim();
@@ -2741,13 +2920,13 @@ function migrateToBox0() {
 }
 
 //---------- logo ----------
-// The logo is the word TURTLEX as letter tiles (colors are set in style.css).
+// The logo is the word turtlex as letter tiles (colors are set in style.css).
 // Every element with the class "logo" (top bar and the big dialogs) gets the same tiles:
 // the W is light green ("logo-w"), all other tiles have the color of the page ("logo-rest").
 function buildLogos() {
   document.querySelectorAll(".logo").forEach((el) => {
     el.innerHTML = "";
-    "TURTLEX".split("").forEach((letter, i) => {
+    "turtlex".split("").forEach((letter, i) => {
       const tile = document.createElement("span");
       tile.className = i === 0 ? "logo-w" : "logo-rest";
       tile.textContent = letter;
@@ -3060,7 +3239,7 @@ function renderPop() {
   const nd = currentMap.nodes[popIdx];
   if (!nd) { closePop(); return; }
   const g = popGroups(nd.topic);
-  const box1Full = countInBox(1) >= BOX1_LIMIT;
+  const box1Full = countInBox(1) >= box1Limit();
   popEl.innerHTML = "";
 
   const title = document.createElement("h4");
@@ -3128,7 +3307,7 @@ function renderPop() {
       const note = document.createElement("div");
       note.className = "pop-note";
       note.id = "node-msg";
-      note.textContent = "You can't add new words while box 1 has " + BOX1_LIMIT + " or more words. Practice first.";
+      note.textContent = "You can't add new words while box 1 has " + box1Limit() + " or more words. Practice first.";
       body.appendChild(note);
       const practice = document.createElement("button");
       practice.type = "button";
@@ -3501,7 +3680,7 @@ function syncMedals() {
 //---------- event bubbles ----------
 // A small bubble at the top right tells about events, like in Super Mario World when a path opens:
 // - a new circle on the map opened (all words of the topic above are in box 1 or higher)
-// - new words can be added again (box 1 dropped below BOX1_LIMIT)
+// - new words can be added again (box 1 dropped below box1Limit())
 // Bubbles wait while a window is open and appear when it closes.
 let mapReady = false;        // false while the page starts, so nothing is announced on load
 let wasBox1Full = null;      // was box 1 full at the last check? (null = not checked yet)
@@ -3710,7 +3889,7 @@ document.addEventListener("close", flushToasts, true);
 
 // Called from updateView: tells when box 1 has room again.
 function checkBox1Room() {
-  const full = countInBox(1) >= BOX1_LIMIT;
+  const full = countInBox(1) >= box1Limit();
   if (mapReady && wasBox1Full && !full && countInBox(0) > 0) {
     toast("\u{1F513} New words unlocked: box 1 has room again!");
   }
@@ -4144,7 +4323,7 @@ function dialogClosed(sel) {
 // opener = button that opens that window (lit up if the window was closed); allow = what can be clicked;
 // next = show the Next button; until = the step ends by itself when this returns true; quiet = bubble hides while the dialog is open.
 const tourSteps = [
-  { target: null, page: "map", next: true, title: "Welcome to Turtlex!",
+  { target: null, page: "map", next: true, title: "Welcome to turtlex!",
     text: "This tour shows how everything works, and you try it with example words. Your own words and progress stay untouched and are back when the tour is over." },
   { target: "#open-settings", page: "map", allow: ["#open-settings"], until: dialogOpened("#settings-dialog"), title: "Settings",
     text: "First choose your languages. Click the gear button." },
@@ -4183,7 +4362,7 @@ const tourSteps = [
   { target: "#boxView", page: "game", allow: ["#boxView"], until: dialogOpened("#box-dialog"), title: "The boxes",
     text: "Your words live in boxes. Click one to see what is inside." },
   { dialog: "#box-dialog", opener: "#boxView", allow: ["#box-dialog", "#boxView"], next: true, until: dialogClosed("#box-dialog"), skipNext: true, title: "Box 0 to 8",
-    text: "Box 0 holds new words that are not in your pool yet. Words in Box 1 come up often. The higher the box, the less often you see the words. Words in Box 8 are in your long-term memory. Right on the first try: +2 boxes. Right on the 2nd or 3rd try: +1. Wrong: -2. Then press Next." },
+    text: "Box 0 holds new words that are not in your pool yet. Words in Box 1 come up often. The higher the box, the less often you see the words. Words in Box 8 are in your long-term memory. If you translate the word in the Practice mode correctly on the first try, the word goes 2 boxes up. On the 2nd or 3rd try it goes 1 box up. If you get it wrong, it goes 2 boxes down. Then press Next." },
   { dialog: "#box-dialog", opener: "#boxView", allow: ["#box-dialog", "#boxView"], until: dialogClosed("#box-dialog"), spot: "#box-close", title: "Box 0 to 8",
     text: "Close the window of this box to continue the tour." },
   { target: "#open-list", page: "game", allow: ["#open-list"], until: dialogOpened("#list-dialog"), title: "Show all words",
@@ -4443,7 +4622,7 @@ function goToOverview() {
 document.querySelectorAll(".logo").forEach((el) => {
   el.setAttribute("role", "button");
   el.tabIndex = 0;
-  el.setAttribute("aria-label", "Turtlex - go to the Overview");
+  el.setAttribute("aria-label", "turtlex - go to the Overview");
   el.title = "Overview";
   el.style.cursor = "pointer";
   el.addEventListener("click", goToOverview);

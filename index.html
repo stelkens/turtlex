@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Turtlex</title>
+  <title>turtlex</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- small icon in the browser tab: a green letter tile -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%233a3a3c'/%3E%3Crect x='8' y='8' width='48' height='48' rx='8' fill='%2386e08a'/%3E%3Ctext x='32' y='47' font-size='38' font-weight='800' text-anchor='middle' font-family='Arial' fill='black'%3ET%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 
 <body>
@@ -14,7 +14,7 @@
   <!-- top bar: logo at the left, the three main functions in the middle (small Backup button at the right) -->
   <header id="topbar">
     <!-- the letter tiles are filled in by script.js (buildLogos) -->
-    <h1 class="logo" role="button" tabindex="0" aria-label="Turtlex - go to the Overview" title="Overview"></h1>
+    <h1 class="logo" role="button" tabindex="0" aria-label="turtlex - go to the Overview" title="Overview"></h1>
     <nav id="menu">
       <button type="button" id="open-map">Overview</button>
       <!-- the bubble (#new-status) shows why "New words" is locked, or which subject is next, on hover -->
@@ -126,8 +126,11 @@
   <dialog id="vocab-dialog">
     <!-- logo left, the button for a whole course (many subjects and grammar texts) right -->
     <div class="dialog-head">
-      <div class="logo" role="img" aria-label="Turtlex"></div>
-      <button type="button" id="open-course">Add a course</button>
+      <div class="logo" role="img" aria-label="turtlex"></div>
+      <div class="head-btns">
+        <button type="button" id="open-course">Add a course</button>
+        <button type="button" id="open-share">Share your own words</button>
+      </div>
     </div>
     <h3>Add Vocabulary</h3>
     <div>
@@ -150,7 +153,7 @@
 
   <!-- all words -->
   <dialog id="list-dialog">
-    <div class="logo" role="img" aria-label="Turtlex"></div>
+    <div class="logo" role="img" aria-label="turtlex"></div>
     <h3 id="list-title">All words</h3>
     <div><button id="list-hall" hidden>Hall of Brain</button></div>
     <p id="list-msg"></p>
@@ -188,7 +191,7 @@
 
   <!-- new words session (stage 1-4) -->
   <dialog id="new-dialog">
-    <div class="logo" role="img" aria-label="Turtlex"></div>
+    <div class="logo" role="img" aria-label="turtlex"></div>
     <h3 id="new-title"></h3>
     <p id="new-progress"></p>
     <div id="new-content"></div>
@@ -248,20 +251,72 @@
   </dialog>
 
   <!-- add a course: the list of courses of this site, or your own course file -->
+  <!-- share your own words: import lists of other users and export your own -->
+  <dialog id="share-dialog">
+    <h3>Share your own words</h3>
+    <p class="settings-note">Give your own vocabulary lists to friends, or add a list that a friend gave you.</p>
+    <div class="share-choice">
+      <button type="button" id="open-friend">Add a list from a friend</button>
+      <button type="button" id="open-export">Export your own words</button>
+    </div>
+    <div class="actions">
+      <button id="share-close">Close</button>
+    </div>
+  </dialog>
+
+  <!-- add a list from a friend -->
+  <dialog id="friend-dialog">
+    <h3>Add a list from a friend</h3>
+    <p class="settings-note">Choose the file of a friend, or paste its text. Your words and progress stay as they are.</p>
+    <input type="file" id="share-file" accept=".json,application/json">
+    <textarea id="share-text" rows="3" placeholder="... or paste the list text here"></textarea>
+    <button type="button" id="share-from-text">Add from text</button>
+    <p id="share-msg" role="status"></p>
+    <div class="actions">
+      <button id="friend-back">&larr; Back</button>
+    </div>
+  </dialog>
+
+  <!-- export your own words -->
+  <dialog id="export-dialog">
+    <h3>Export your own words</h3>
+    <p class="settings-note">Makes a course file from the subjects you wrote yourself. Friends add it with "Add a list from a friend". Words from courses and your progress are never included. Only subjects with 5 to 15 words are exported.</p>
+    <p id="export-info" class="settings-note"></p>
+    <div class="export-form">
+      <label for="export-title">Title</label>
+      <input id="export-title" maxlength="80" placeholder="e.g. Spanish: my travel words">
+      <label for="export-desc">Description (optional)</label>
+      <input id="export-desc" maxlength="200">
+      <label for="export-level">Level (optional)</label>
+      <input id="export-level" maxlength="10" placeholder="e.g. A1">
+      <label for="export-author">Author (optional)</label>
+      <input id="export-author" maxlength="60">
+      <label for="export-license">Credit / license</label>
+      <input id="export-license" maxlength="200">
+    </div>
+    <label class="check-row" id="export-confirm-row">
+      <input type="checkbox" id="export-confirm">
+      <span>I confirm that these words are my own, or free of copyright, and that I am allowed to share them.</span>
+    </label>
+    <button type="button" id="export-course">Export your own words</button>
+    <p id="export-msg" role="status"></p>
+    <div class="actions">
+      <button id="export-back">&larr; Back</button>
+    </div>
+  </dialog>
+
   <dialog id="course-dialog">
     <h3>Add course</h3>
     <p>A course adds subjects and grammar points to your list. Your words and progress stay as they are.</p>
     <div id="course-list"><p class="settings-note">Loading the courses ...</p></div>
-    <h4>Your own course file</h4>
+    <h4>A course file</h4>
     <input type="file" id="course-file" accept=".json,application/json">
     <textarea id="course-text" rows="3" placeholder="... or paste the course text here"></textarea>
+    <button type="button" id="course-from-text">Add from text</button>
     <p id="course-msg" role="status"></p>
     <div class="actions">
       <button id="course-close">Close</button>
-      <div class="actions-right">
-        <button id="course-from-text">Add from text</button>
       </div>
-    </div>
   </dialog>
 
   <!-- the course has another language pair than your list: start a new list -->
@@ -325,10 +380,10 @@
     </div>
   </div>
 
-  <p id="legal"><a href="datenschutz.html">Datenschutz</a> &middot; <a href="impressum.html">Impressum</a></p>
+  <p id="legal"><a href="faq.html">FAQ</a> &middot; <a href="datenschutz.html">Datenschutz</a> &middot; <a href="impressum.html">Impressum</a></p>
 
   <!-- the number after ?v= makes the browser load a new version: raise it with every update of these files -->
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=11"></script>
   <!-- visitor statistics (GoatCounter): only a counting pixel, no script, no cookies. Visitors can switch it off on the privacy page (key wocable-no-stats). -->
   <script>
     try {

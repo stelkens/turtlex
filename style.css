@@ -1,5 +1,5 @@
 /* ==========================================================
-   Turtlex - styles
+   turtlex - styles
    1 basics   2 top bar, logo, menu + bubble   3 game page   4 dialogs   5 phone
    ========================================================== */
 
@@ -81,7 +81,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 #menu { grid-column: 2; display: flex; justify-content: center; gap: 10px; }
 #menu button { font-size: 1rem; padding: 9px 18px; border-radius: 999px; }
 
-/* the logo: the word TURTLEX as letter tiles in a dark badge, like a round of the game.
+/* the logo: the word turtlex as letter tiles in a dark badge, like a round of the game.
    The tiles are created by buildLogos() in script.js */
 .logo {
   --lc: 32px;                 /* size of one tile */
@@ -808,17 +808,17 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
 }
 
 /* ---- courses ---- */
-#course-dialog, #course-switch-dialog, #course-done-dialog { width: min(560px, 92vw); text-align: left; background: var(--page-bg); }
-#course-dialog h3, #course-switch-dialog h3, #course-done-dialog h3 { margin-top: 0; }
-#course-dialog h4 { margin: 14px 0 6px; }
+#course-dialog, #share-dialog, #friend-dialog, #export-dialog, #course-switch-dialog, #course-done-dialog { width: min(560px, 92vw); text-align: left; background: var(--page-bg); }
+#course-dialog h3, #share-dialog h3, #friend-dialog h3, #export-dialog h3, #course-switch-dialog h3, #course-done-dialog h3 { margin-top: 0; }
+#course-dialog h4, #share-dialog h4 { margin: 14px 0 6px; }
 .vocab-course { margin: 0 0 10px; }
 #open-course::before { content: "\1F4DA"; margin-right: 6px; }   /* books */
 .course-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; margin: 0 0 8px; background: #fff; border: 1px solid #dccfae; border-radius: 10px; }
 .course-row > div { min-width: 0; }
-#course-text { width: 100%; height: 4.5em; font-size: 0.85rem; resize: vertical; margin-top: 6px; box-sizing: border-box; }
-#course-dialog input[type="file"] { margin: 2px 0; max-width: 100%; }
-#course-msg { min-height: 1.3em; color: #b3261e; }
-#course-close::before, #course-done-close::before, #course-switch-cancel::before { content: "\2716"; color: #d12b2b; margin-right: 8px; font-weight: 700; }
+#course-text, #share-text { width: 100%; height: 4.5em; font-size: 0.85rem; resize: vertical; margin-top: 6px; box-sizing: border-box; }
+#course-dialog input[type="file"], #friend-dialog input[type="file"] { margin: 2px 0; max-width: 100%; }
+#course-msg, #share-msg { min-height: 1.3em; color: #b3261e; }
+#course-close::before, #share-close::before, #course-done-close::before, #course-switch-cancel::before { content: "\2716"; color: #d12b2b; margin-right: 8px; font-weight: 700; }
 #course-done-body details { margin: 8px 0; }
 #course-done-body summary { cursor: pointer; }
 .course-skipped { max-height: 30vh; overflow-y: auto; margin: 6px 0 0; padding-left: 20px; font-size: .9rem; }
@@ -837,3 +837,25 @@ button.boxes:hover { background: rgba(255, 255, 255, 0.95); }
 /* tour: a small pulsing ring around a button that is only pointed out */
 .tour-mark { outline: 3px solid #5b3f9e; outline-offset: 3px; animation: tour-mark 1.4s ease-in-out infinite; }
 @keyframes tour-mark { 50% { outline-color: rgba(91, 63, 158, .25); outline-offset: 6px; } }
+
+/* export of your own words */
+.export-form { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; margin: 6px 0; }
+.export-form input { min-width: 0; font-size: 0.95rem; padding: 5px 8px; }
+@media (max-width: 600px) { .export-form { grid-template-columns: 1fr; gap: 2px; } .export-form input { margin-bottom: 6px; } }
+#export-msg { min-height: 1.3em; }
+
+/* the two buttons at the top right of Add Vocabulary: side by side, below the logo on a phone */
+#vocab-dialog .dialog-head .head-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
+#vocab-dialog .head-btns button, #vocab-dialog .head-btns #open-course { font-size: 0.95rem; padding: 6px 12px; white-space: nowrap; margin: 0; width: auto; min-width: 0; }
+@media (max-width: 600px) {
+  #vocab-dialog > .dialog-head { flex-wrap: wrap; }
+  #vocab-dialog .dialog-head .head-btns { flex: 1 1 100%; flex-direction: row; justify-content: flex-start; gap: 6px; }
+  #vocab-dialog .head-btns button, #vocab-dialog .head-btns #open-course { font-size: 0.8rem; padding: 4px 8px; }
+  #vocab-bar { gap: 6px; }
+  #vocab-bar button { padding: 8px 10px; font-size: 0.95rem; }
+  #vocab-text { min-height: 28vh; }   /* room for the two buttons under the logo */
+}
+
+/* the menu of "Share your own words": two big buttons one above the other */
+.share-choice { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.share-choice button { width: 100%; padding: 14px 16px; font-size: 1.05rem; }
