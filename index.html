@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- small icon in the browser tab: a green letter tile -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%233a3a3c'/%3E%3Crect x='8' y='8' width='48' height='48' rx='8' fill='%2386e08a'/%3E%3Ctext x='32' y='47' font-size='38' font-weight='800' text-anchor='middle' font-family='Arial' fill='black'%3ET%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 
 <body>
@@ -309,6 +309,9 @@
     <h3>Add course</h3>
     <p>A course adds subjects and grammar points to your list. Your words and progress stay as they are.</p>
     <div id="course-list"><p class="settings-note">Loading the courses ...</p></div>
+    <!-- the full courses are sold on Ko-fi (opens in a new tab) -->
+    <p class="settings-note">Want more? The full courses are on Ko-fi.</p>
+    <button type="button" id="open-kofi-courses">Get the full courses</button>
     <h4>A course file</h4>
     <input type="file" id="course-file" accept=".json,application/json">
     <textarea id="course-text" rows="3" placeholder="... or paste the course text here"></textarea>
@@ -380,10 +383,10 @@
     </div>
   </div>
 
-  <p id="legal"><a href="faq.html">FAQ</a> &middot; <a href="datenschutz.html">Datenschutz</a> &middot; <a href="impressum.html">Impressum</a></p>
+  <p id="legal"><a href="faq.html">FAQ</a> &middot; <a href="https://ko-fi.com/turtlex_vocabulary" target="_blank" rel="noopener noreferrer">&#9749; Support turtlex</a> &middot; <a href="datenschutz.html">Datenschutz</a> &middot; <a href="impressum.html">Impressum</a></p>
 
   <!-- the number after ?v= makes the browser load a new version: raise it with every update of these files -->
-  <script src="script.js?v=13"></script>
+  <script src="script.js?v=15"></script>
   <!-- visitor statistics (GoatCounter): only a counting pixel, no script, no cookies. Visitors can switch it off on the privacy page (key wocable-no-stats). -->
   <script>
     try {

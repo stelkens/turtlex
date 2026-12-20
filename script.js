@@ -2844,6 +2844,8 @@ function showCourseReport(course, rep) {
 document.querySelector("#course-done-close").addEventListener("click", () => document.querySelector("#course-done-dialog").close());
 document.querySelector("#open-course").addEventListener("click", openCourseWindow);
 document.querySelector("#course-close").addEventListener("click", () => courseDialog.close());
+// the shop with the full courses (a new tab; nothing is sent to Ko-fi before this click)
+document.querySelector("#open-kofi-courses").addEventListener("click", () => window.open("https://ko-fi.com/turtlex_vocabulary/shop", "_blank", "noopener,noreferrer"));
 
 // ---- the window "Share your own words": add the list of a friend / export your own words
 document.querySelector("#open-share").addEventListener("click", () => {
