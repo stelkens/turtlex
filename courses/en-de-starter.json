@@ -11,6 +11,18 @@
   "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/",
   "subjects": [
     {
+      "type": "grammar",
+      "name": "🐢A1.1 du, ihr and Sie",
+      "text": [
+        "German has different words for 'you'. Which one you use depends on the context: how many people you are talking to and how well you know them.",
+        "*du*: one person you know well, like friends, family or children.",
+        "*ihr*: several of these people.",
+        "*Sie*: the polite form, for one or more people you don't know well, for example at work, in shops or at an office. *Sie* always starts with a capital S.",
+        "If you are not sure and you want to be polite, use *Sie*.",
+        "Abbreviations in the hints: infl = informal (*du*, *ihr*), fl = formal (*Sie*), sg. = singular (one person), pl. = plural (several people)."
+      ]
+    },
+    {
       "name": "🐢A1.1 Greetings",
       "words": [
         { "hint": "hello", "answer": "hallo" },
@@ -25,18 +37,6 @@
         { "hint": "please", "answer": "bitte" },
         { "hint": "you're welcome", "answer": "gern geschehen" },
         { "hint": "excuse me", "answer": "Entschuldigung" }
-      ]
-    },
-    {
-      "type": "grammar",
-      "name": "🐢A1.1 du and Sie",
-      "text": [
-        "German has different words for 'you'. The choice is about politeness.",
-        "*du*: one person you know well, like friends, family or children.",
-        "*ihr*: several of these people.",
-        "*Sie*: the polite form, for one or more people you don't know well, for example at work, in shops or at an office. *Sie* always starts with a capital S.",
-        "If you are not sure and you want to be polite, use *Sie*.",
-        "Abbreviations in the hints: infl = informal (*du*, *ihr*), fl = formal (*Sie*), sg. = singular (one person), pl. = plural (several people)."
       ]
     },
     {
@@ -82,7 +82,8 @@
         { "hint": "to read", "answer": "lesen" },
         { "hint": "to write", "answer": "schreiben" },
         { "hint": "to learn", "answer": "lernen" },
-        { "hint": "to be called", "answer": "heißen" }
+        { "hint": "to be called", "answer": "heißen" },
+        { "hint": "to find", "answer": "finden" }
       ]
     },
     {
