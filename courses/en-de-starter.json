@@ -12,14 +12,9 @@
   "subjects": [
     {
       "type": "grammar",
-      "name": "🐢A1.1 du, ihr and Sie",
+      "name": "🐢A1.1 Abbreviations",
       "text": [
-        "German has different words for 'you'. Which one you use depends on the context: how many people you are talking to and how well you know them.",
-        "*du*: one person you know well, like friends, family or children.",
-        "*ihr*: several of these people.",
-        "*Sie*: the polite form, for one or more people you don't know well, for example at work, in shops or at an office. *Sie* always starts with a capital S.",
-        "If you are not sure and you want to be polite, use *Sie*.",
-        "Abbreviations in the hints: infl = informal (*du*, *ihr*), fl = formal (*Sie*), sg. = singular (one person), pl. = plural (several people)."
+        "Abbreviations in the hints: fl = formal."
       ]
     },
     {
@@ -37,6 +32,18 @@
         { "hint": "please", "answer": "bitte" },
         { "hint": "you're welcome", "answer": "gern geschehen" },
         { "hint": "excuse me", "answer": "Entschuldigung" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 du, ihr and Sie",
+      "text": [
+        "German has different words for 'you'. Which one you use depends on the context: how many people you are talking to and how well you know them.",
+        "*du*: one person you know well, like friends, family or children.",
+        "*ihr*: several of these people.",
+        "*Sie*: the polite form, for one or more people you don't know well, for example at work, in shops or at an office. *Sie* always starts with a capital S.",
+        "If you are not sure and you want to be polite, use *Sie*.",
+        "Abbreviations in the hints: infl = informal (*du*, *ihr*), fl = formal (*Sie*), sg. = singular (one person), pl. = plural (several people)."
       ]
     },
     {
