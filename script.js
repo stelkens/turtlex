@@ -2412,7 +2412,10 @@ function parseCourse(text) {
   return { course: {
     extends: ext,
     id, title: str(data.title) || id, description: str(data.description), hintLang: data.hintLang, targetLang: data.targetLang,
-    level: str(data.level), author: str(data.author), license: str(data.license), items
+    level: str(data.level), author: str(data.author), license: str(data.license),
+    // "revision": your own number for the state of the course (optional, shown in the list of courses)
+    revision: str(typeof data.revision === "number" ? String(data.revision) : data.revision).slice(0, 10),
+    items
   } };
 }
 
@@ -2474,7 +2477,8 @@ async function openCourseWindow() {
     title.textContent = String(c.title || c.id || c.file);
     const meta = document.createElement("div");
     meta.className = "settings-note";
-    const metaParts = [c.level, c.author && "by " + c.author, shortLicense(c.license)].filter(Boolean);
+    const revision = String(c.revision == null ? "" : c.revision).trim().slice(0, 10);
+    const metaParts = [c.level, revision && "v" + revision, c.author && "by " + c.author, shortLicense(c.license)].filter(Boolean);
     meta.append(langPairEl(c.hintLang, c.targetLang));
     if (metaParts.length) meta.append(" · " + metaParts.join(" · "));
     info.append(title, meta);
@@ -2844,6 +2848,8 @@ function showCourseReport(course, rep) {
 document.querySelector("#course-done-close").addEventListener("click", () => document.querySelector("#course-done-dialog").close());
 document.querySelector("#open-course").addEventListener("click", openCourseWindow);
 document.querySelector("#course-close").addEventListener("click", () => courseDialog.close());
+// the shop with the full courses (a new tab; nothing is sent to Ko-fi before this click)
+document.querySelector("#open-kofi-courses").addEventListener("click", () => window.open("https://ko-fi.com/turtlex_vocabulary/shop", "_blank", "noopener,noreferrer"));
 
 // ---- the window "Share your own words": add the list of a friend / export your own words
 document.querySelector("#open-share").addEventListener("click", () => {

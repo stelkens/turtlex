@@ -430,7 +430,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 
 /* Red cross in front of every Close / Cancel / Stop button so they are easy to recognise */
 #vocab-cancel::before, #list-close::before, #list-cancel::before,
-#new-stop::before, #backup-close::before {
+#new-stop::before, #backup-close::before,
+#grammar-close::before, #box-close::before, #hall-close::before, #settings-cancel::before,
+#share-close::before, #course-close::before, #course-switch-cancel::before, #course-done-close::before {
   content: "\2716";           /* heavy X */
   color: #d12b2b;
   margin-right: 8px;
@@ -454,7 +456,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 #backup-export::before       { content: "\1F4E4"; margin-right: 6px; }  /* outbox      */
 #backup-import::before       { content: "\1F4E5"; margin-right: 6px; }  /* inbox       */
 /* "Next" buttons always sit on the right, so the arrow goes behind the text */
-#new-next::after, #correct button::after { content: "\2192"; margin-left: 8px; }
+#new-next::after, #grammar-next::after, #correct button::after { content: "\2192"; margin-left: 8px; }
 
 /* Summary after a new-words session: looks like the "That was correct" window */
 #new-dialog.finished #new-title, #new-dialog.finished #new-progress, #new-dialog.finished #new-msg { display: none; }
