@@ -13,6 +13,17 @@
    "license": "CC BY-NC 4.0"
   },
   {
+   "file": "de-mnk-starter.json",
+    "id": "de-mnk-starter",
+    "title": "German → Mandinka: Starter (free)",
+    "description": "Ein kostenloser Einstieg in turtlex: Aussprache, die Begrüßung in Gambia, Pronomen und Zahlen. In deutscher Lautschrift.",
+    "hintLang": "de",
+    "targetLang": "mnk",
+    "level": "A1",
+    "author": "turtlex",
+    "license": "CC BY-NC 4.0",
+  },
+  {
    "file": "de-fi-starter.json",
    "id": "de-fi-starter",
    "title": "German → Finnish: Starter (free)",
