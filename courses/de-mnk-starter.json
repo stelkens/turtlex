@@ -1,0 +1,146 @@
+{
+  "format": "turtlex-course",
+  "version": 1,
+  "id": "de-mnk-starter",
+  "title": "German → Mandinka: Starter (free)",
+  "description": "Ein kostenloser Einstieg in turtlex: Aussprache, die Begrüßung in Gambia, Pronomen und Zahlen. In deutscher Lautschrift.",
+  "hintLang": "de",
+  "targetLang": "mnk",
+  "level": "A1",
+  "author": "turtlex",
+  "license": "© 2026 Turending Stelkens. CC BY-NC 4.0 – https://creativecommons.org/licenses/by-nc/4.0/",
+  "subjects": [
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Aussprache",
+      "text": [
+        "Mandinka wird hier in deutscher Lautschrift geschrieben. Lies die Wörter also so, wie du sie auf Deutsch lesen würdest. Ein paar Regeln:",
+        "Doppelte Vokale sind lang: *aa* wie in Saal, *ee* wie in See, *ii* wie in Lied, *oo* wie in Boot, *uu* wie in Kuh.",
+        "*ng* klingt wie in singen, auch am Wortanfang: *ngaa*.",
+        "*nj* klingt wie gn in Champagner: *njaadi*.",
+        "*dj* klingt wie dsch in Dschungel, *tsch* wie in Tschüss.",
+        "*j* klingt wie in ja.",
+        "*w* klingt wie das englische w in water, also mit runden Lippen.",
+        "*s* ist immer scharf wie in Bus, auch am Wortanfang: *saba* klingt nicht wie Sonne.",
+        "In Gambia gibt es auch eine Schreibweise mit Sonderzeichen, zum Beispiel *ŋ* für ng und *ñ* für nj. Im Alltag schreiben aber viele Menschen so, wie sie es hören. Du wirst also verschiedene Schreibweisen sehen."
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Begrüßen in Gambia",
+      "text": [
+        "Begrüßen ist in Gambia sehr wichtig. Man grüßt alle, auch Fremde, bevor man etwas fragt, kauft oder bespricht. Wer sich keine Zeit dafür nimmt, gilt als unhöflich.",
+        "Statt nur „guten Tag“ zu sagen, fragt man nach dem Befinden, nach der Familie, den Kindern und der Arbeit. Die andere Person fragt dann zurück.",
+        "Je mehr Respekt man zeigen will, desto länger dauert die Begrüßung. Mit älteren Menschen kann sie eine Minute oder länger dauern. In der Stadt ist sie oft kürzer als im Dorf.",
+        "Jüngere grüßen Ältere zuerst mit *salaam maleekum*. Danach führt meist die ältere Person durch die Begrüßung.",
+        "Die Antworten sind fast immer positiv: *kajira dorong* (nur Frieden), *i bee be djee* (sie sind alle da). Wenn es Probleme gibt, erzählt man das erst nach der Begrüßung.",
+        "Ältere Menschen spricht man nicht mit dem Vornamen an. Oft nennt man den Nachnamen, auch mehrmals. Wer den gleichen oder einen befreundeten Nachnamen hat, macht dabei manchmal Scherze.",
+        "Die Begrüßungen können je nach Region und Familie etwas anders sein. Am besten fragst du die Menschen, wie sie grüßen."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Begrüßung",
+      "words": [
+        { "hint": "Gruß: Friede sei mit dir", "answer": "salaam maleekum" },
+        { "hint": "Antwort: Friede auch mit dir", "answer": "maleekum salaam" },
+        { "hint": "wie geht's?", "answer": "i be njaadi?" },
+        { "hint": "mir geht's gut (wörtl. hier)", "answer": "m be djang" },
+        { "hint": "ist Frieden mit dir?", "answer": "kajira be?" },
+        { "hint": "nur Frieden (Antwort)", "answer": "kajira dorong" },
+        { "hint": "danke", "answer": "abaraka" },
+        { "hint": "bis morgen", "answer": "fo saama" },
+        { "hint": "bis zum nächsten Mal", "answer": "fo waati doo" },
+        { "hint": "bis später", "answer": "fo njaato" }
+      ]
+    },
+    {
+      "name": "🐢A1.1 Nach der Familie fragen",
+      "words": [
+        { "hint": "wie geht's der Familie?", "answer": "suumoolu lee?" },
+        { "hint": "sie sind alle da (Antwort)", "answer": "i bee be djee" },
+        { "hint": "hoffentlich kein Übel?", "answer": "kori tana te djee?" },
+        { "hint": "kein Übel (Antwort)", "answer": "tana te djee" },
+        { "hint": "wie geht's den Kindern?", "answer": "dindingolu be dii?" },
+        { "hint": "wie läuft die Arbeit?", "answer": "dookuwo be dii?" },
+        { "hint": "Arbeit läuft (Antwort)", "answer": "dookuwo be djang dorong" }
+      ]
+    },
+    {
+      "name": "🐢A1.1 Tageszeiten",
+      "words": [
+        { "hint": "guten Morgen", "answer": "i saama" },
+        { "hint": "Nacht in Frieden verbracht?", "answer": "kajira laata?" },
+        { "hint": "hast du gut geschlafen?", "answer": "kori i siinoota?" },
+        { "hint": "guten Tag (nachmittags)", "answer": "i tiinjang" },
+        { "hint": "Nachmittag in Frieden?", "answer": "kajira tiinjanta?" },
+        { "hint": "guten Abend", "answer": "i wulaara" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Kurze Pronomen",
+      "text": [
+        "Mandinka hat kein grammatisches Geschlecht. *ate* heißt er, sie, dey und es.",
+        "Jedes Pronomen hat eine lange und eine kurze Form. Die lange Form benutzt man, wenn man die Person betont, oder allein: *nte* (ich), *ite* (du).",
+        "Im Satz steht meist die kurze Form:",
+        "*n* oder *m* (ich, wir)",
+        "*i* (du)",
+        "*a* (er/sie/dey/es)",
+        "*al* (ihr)",
+        "*i* (sie Pl.)",
+        "*m* steht vor b, f, m und p: *m be* (ich bin).",
+        "Abkürzung in den Hinweisen: Pl. = Plural (mehrere Personen)."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Pronomen",
+      "words": [
+        { "hint": "ich", "answer": "nte" },
+        { "hint": "du", "answer": "ite" },
+        { "hint": "er/sie/dey", "answer": "ate" },
+        { "hint": "wir", "answer": "ntolu" },
+        { "hint": "ihr", "answer": "alitolu" },
+        { "hint": "sie (Pl.)", "answer": "itolu" }
+      ]
+    },
+    {
+      "type": "grammar",
+      "name": "🐢A1.1 Zahlen",
+      "text": [
+        "Von 11 bis 19 sagt man „zehn und …“: *tang ning kiling* = 11. *ning* heißt „und“.",
+        "Die Zehner bildet man mit „zehn mal …“: *tang saba* = 30, *tang naani* = 40.",
+        "20 hat ein eigenes Wort: *muwang*. Also *muwang ning fula* = 22.",
+        "100 heißt *keme*, 1000 heißt *wuli kiling*."
+      ]
+    },
+    {
+      "name": "🐢A1.1 Zahlen 1",
+      "words": [
+        { "hint": "1", "answer": "kiling" },
+        { "hint": "2", "answer": "fula" },
+        { "hint": "3", "answer": "saba" },
+        { "hint": "4", "answer": "naani" },
+        { "hint": "5", "answer": "luulu" },
+        { "hint": "6", "answer": "wooro" },
+        { "hint": "7", "answer": "worowula" },
+        { "hint": "8", "answer": "sej" },
+        { "hint": "9", "answer": "kononto" },
+        { "hint": "10", "answer": "tang" }
+      ]
+    },
+    {
+      "name": "🐢A1.1 Zahlen 2",
+      "words": [
+        { "hint": "11", "answer": "tang ning kiling" },
+        { "hint": "12", "answer": "tang ning fula" },
+        { "hint": "20", "answer": "muwang" },
+        { "hint": "21", "answer": "muwang ning kiling" },
+        { "hint": "30", "answer": "tang saba" },
+        { "hint": "40", "answer": "tang naani" },
+        { "hint": "50", "answer": "tang luulu" },
+        { "hint": "100", "answer": "keme" },
+        { "hint": "1000", "answer": "wuli kiling" }
+      ]
+    }
+  ]
+}
